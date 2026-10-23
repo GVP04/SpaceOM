@@ -13,6 +13,9 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="TEXT FILES">
+      <UniqueIdentifier>{7ad266df-c7af-440e-a286-2b7157d549e3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SpaceOM.h">
@@ -48,6 +51,12 @@
     <ClInclude Include="CFindDlg.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SPos.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CommonFunc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SpaceOM.cpp">
@@ -77,6 +86,9 @@
     <ClCompile Include="FindSub.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CommonFunc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="SpaceOM.rc">
@@ -92,5 +104,14 @@
     <Image Include="res\SpaceOM.ico">
       <Filter>Resource Files</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="settings_base.txt">
+      <Filter>TEXT FILES</Filter>
+    </Text>
+    <Text Include="NEED_TODO.TXT">
+      <Filter>TEXT FILES</Filter>
+    </Text>
+    <Text Include="Snippets.TXT" />
   </ItemGroup>
 </Project>

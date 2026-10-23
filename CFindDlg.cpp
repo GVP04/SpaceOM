@@ -1,7 +1,8 @@
-// CFindDlg.cpp : implementation file
+﻿// CFindDlg.cpp : implementation file
 //
 
 #include "pch.h"
+#include "CommonFunc.h"
 #include "SpaceOM.h"
 #include "afxdialogex.h"
 #include "CFindDlg.h"
@@ -20,20 +21,22 @@ IMPLEMENT_DYNAMIC(CFindDlg, CDialogEx)
 CFindDlg::CFindDlg(CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_DIALOGFINDSP, pParent)
 {
-	m_pData = NULL;
-	m_hDCBitmap = NULL;
+	m_pData = nullptr;
+	m_hDCBitmap = nullptr;
+	m_LiveCntr = 0;
 
 	m_BMP_Size.X = 2000;
 	m_BMP_Size.Y = 1000;
 	m_BMP_Size.Z = 500;
 
 	m_uRedrawFlag = 1;
+	m_XYZ = SP_DRAW_PART_MS | SP_DRAW_XYZ;
 }
 
 CFindDlg::~CFindDlg()
 {
 	if (m_hDCBitmap) DeleteObject(m_hDCBitmap);
-	m_hDCBitmap = NULL;
+	m_hDCBitmap = nullptr;
 }
 
 void CFindDlg::DoDataExchange(CDataExchange* pDX)
@@ -47,11 +50,14 @@ BEGIN_MESSAGE_MAP(CFindDlg, CDialogEx)
 	ON_WM_SIZE()
 	ON_WM_HSCROLL()
 	ON_WM_VSCROLL()
-	ON_BN_CLICKED(IDC_BUTTONSHOWTRACE, &CFindDlg::OnBnClickedButtonshowtrace)
-	ON_BN_CLICKED(IDC_BUTTONSHOWTRACE2, &CFindDlg::OnBnClickedButtonshowtrace2)
 	ON_WM_TIMER()
 	ON_BN_CLICKED(IDCANCEL, &CFindDlg::OnBnClickedCancel)
-	ON_BN_CLICKED(IDC_BUTTONSHOWTRACE3, &CFindDlg::OnBnClickedButtonshowtrace3)
+	ON_BN_CLICKED(IDC_BUTTON_REFRESH, &CFindDlg::OnBnClicked_Refresh)
+	ON_BN_CLICKED(IDC_BUTTON_SAVE, &CFindDlg::OnBnClicked_Save)
+	ON_BN_CLICKED(IDC_BUTTON_NEXT, &CFindDlg::OnBnClicked_Next)
+	ON_BN_CLICKED(IDC_BUTTON_NEXTANDREPORT, &CFindDlg::OnBnClicked_NextAndReport)
+	ON_BN_CLICKED(IDC_BUTTON_REFRESHLIVE, &CFindDlg::OnBnClickedButtonRefreshlive)
+	ON_BN_CLICKED(IDC_BUTTON_MSE, &CFindDlg::OnBnClickedButtonMse)
 END_MESSAGE_MAP()
 
 
@@ -68,7 +74,7 @@ void CFindDlg::OnPaint()
 	dc.GetClipBox(&re);
 	CDC DCMem;
 	DCMem.CreateCompatibleDC(&dc);
-	if (m_hDCBitmap == NULL)
+	if (m_hDCBitmap == nullptr)
 	{
 		///////////CRect ClientRe;
 		///////////GetClientRect(&ClientRe);
@@ -121,7 +127,7 @@ BOOL CFindDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 
-	SetTimer(1, m_pData ? m_pData->m_FIND_REFRESH : 5000, NULL);
+	SetTimer(1, 100, nullptr);
 
 	return TRUE;  // return TRUE unless you set the focus to a control
 	// EXCEPTION: OCX Property Pages should return FALSE
@@ -145,105 +151,137 @@ void CFindDlg::PaintToCDC(CDC* DCMem)
 		try
 		{
 			HDC hDC = DCMem->m_hDC;
+			int m_PtrCount = m_pData->curCalc.Group->GetCount();
+
 
 			SDrawSettings oldDrawSet = m_pData->curCalc.DrawSet;
 
-			m_pData->curCalc.DrawSet.iShowFlags = SP_SHOWFLAG_TRACE;
+			m_pData->curCalc.DrawSet.iShowFlags = 0;
 
 			RECT re = { 0 };
 			GetClientRect(&re);
 
-
-			SPos minPos = { 0 };
-			SPos maxPos = { 0 };
-			SPos TraceSize = { 0 };
-			int BMP_Size = re.right - re.left;
-
-			if (re.bottom - re.top < BMP_Size)
-				BMP_Size = re.bottom - re.top;
+			int cx = re.right - re.left;
+			int cy = re.bottom - re.top;
+			int BMP_Size = cx > cy ? cy: cx;
 
 			m_pData->curCalc.DrawSet.BMP_Size.X = BMP_Size;
 			m_pData->curCalc.DrawSet.BMP_Size.Y = BMP_Size;
 
-			m_pData->curCalc.Group->GetMinMaxTracePos(minPos, maxPos);
+			m_pData->curCalc.DrawSet.ViewPoint.TimeInPc = 100.0;
+			m_pData->curCalc.DrawSet.ViewPoint.Spread = 100.0;
 
+			m_pData->curCalc.Group->SetViewPoint(100.0, 100.0, m_XYZ);
 
-			TraceSize.X = maxPos.X - minPos.X;
-			TraceSize.Y = maxPos.Y - minPos.Y;
-			TraceSize.Z = maxPos.Z - minPos.Z;
+			m_pData->curCalc.Group->GetMinMaxTracePos(m_pData->curCalc.DrawSet.PosMin, m_pData->curCalc.DrawSet.PosMax, 0, m_XYZ | SP_DRAW_MAX_ID);
+			SPos TraceSize;
+			TraceSize.SET_AS_DELTA(m_pData->curCalc.DrawSet.PosMax, m_pData->curCalc.DrawSet.PosMin);
 
-			if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z) m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
+			if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z) 
+				m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
 			else
-			if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z) m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
+			if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z) 
+				m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
 			else
-			m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
+				m_pData->curCalc.DrawSet.ViewMltpl = BMP_Size / TraceSize.Z;
 
-			m_pData->curCalc.DrawSet.ViewMltpl *= 0.95;
+			m_pData->curCalc.DrawSet.ViewMltpl *= 0.98;
 
 			m_pData->curCalc.DrawSet.m_00_Pos = { 0 };
 
-			m_pData->curCalc.DrawSet.PosMin = minPos;
-			m_pData->curCalc.DrawSet.PosMax = maxPos;
+			SPos delta00 = { 0 };
 
+			if (cx > cy) 
+				delta00.X = cx - cy;
+			else
+				delta00.Y = cy - cx;
 
-			//m_pData->curCalc.DrawSet.m_00_Pos.X = (re.right - re.left - TraceSize.X * m_pData->curCalc.DrawSet.ViewMltpl) / 2.0 - minPos.X * m_pData->curCalc.DrawSet.ViewMltpl;
-			//m_pData->curCalc.DrawSet.m_00_Pos.Y = (re.bottom - re.top - TraceSize.Y * m_pData->curCalc.DrawSet.ViewMltpl) / 2.0 - minPos.Y * m_pData->curCalc.DrawSet.ViewMltpl;
-
-			PaintTraceToCDC(DCMem, &m_pData->curCalc, SP_DRAW_XYZ);
+			m_pData->curCalc.DrawSet.ViewMltpl *= 0.95;
+			PaintTraceToCDC(DCMem, &m_pData->curCalc, m_XYZ | SP_DRAW_CLEARBKG | SP_DRAW_GROUPINFO, delta00);
 
 			m_pData->curCalc.DrawSet = oldDrawSet;
 
 			char tmps[300];
 			int posY = 10;
-			int txtlen = sprintf_s(tmps, 300, "nParticle = %d", m_pData->curCalc.Group->m_Count);
+			int txtlen = sprintf_s(tmps, 300, "nParticle = %d Elapsed = ", m_PtrCount);
+			txtlen += m_pData->curCalc.Time.GetElapsedCur(tmps + txtlen);
+
 			TextOutA(hDC, 1, posY, tmps, txtlen);
 			
 			
 			txtlen = sprintf_s(tmps, 300, "Current Iteration = %d Reported %d", m_pData->stat.Count, m_pData->stat.Reported);
 			posY += 20;TextOutA(hDC, 1, posY, tmps, txtlen);
 
-			txtlen = sprintf_s(tmps, 300, "CurStep %d   Time %g    Step %g", m_pData->curCalc.CurStep, m_pData->curCalc.Time.CurTime, m_pData->curCalc.Time.CurStep);
+			txtlen = sprintf_s(tmps, 300, "CurStep %d_%d   Time %4.4g    Step %5.5g", m_pData->FindCounter.GetCurLoop(), m_pData->FindCounter.GetCurStep(), m_pData->curCalc.Time.GetCurTime(), m_pData->curCalc.Time.GetStep());
 			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
 
-			txtlen = sprintf_s(tmps, 300, "MinRelDist %g  MaxRelDist % g     MinRelSpeed %g  MaxRelSpeed %g", m_pData->curCalc.Stat.Rel_Min.Distance.MMValue, m_pData->curCalc.Stat.Rel_Max.Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.Speed.MMValue, m_pData->curCalc.Stat.Rel_Max.Speed.MMValue);
+			txtlen = sprintf_s(tmps, 300, "MinRelDistR %5.5g  MaxRelDistR %5.5g     MinRelDistP %5.5g  MaxRelDistP %5.5g     MinRelSpeed %5.5g  MaxRelSpeed %5.5g", 
+				m_pData->curCalc.Stat.Rel_Min.Real_Distance.MMValue, m_pData->curCalc.Stat.Rel_Max.Real_Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.Phantom_Distance.MMValue, 
+				m_pData->curCalc.Stat.Rel_Max.Phantom_Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat.Rel_Max.RelVelocity.MMValue);
 			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
 
-			txtlen = sprintf_s(tmps, 300, "DltMinRelDistance %g  DltMinRelSpeed %g  DltMaxRelSpeed %g", m_pData->curCalc.Stat.Rel_Min.Distance.MMValue - m_pData->curCalc.Stat.Prev_Rel_Min.Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.Speed.MMValue - m_pData->curCalc.Stat.Prev_Rel_Min.Speed.MMValue, m_pData->curCalc.Stat.Rel_Max.Speed.MMValue - m_pData->curCalc.Stat.Prev_Rel_Max.Speed.MMValue);
-			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
+//			txtlen = sprintf_s(tmps, 300, "DltMinRelDistance %5.5g  DltMinRelSpeed %5.5g  DltMaxRelSpeed %5.5g", m_pData->curCalc.Stat.Rel_Min.Distance.MMValue - 
+// m_pData->curCalc.Stat.Prev_Rel_Min.Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.RelVelocity.MMValue - m_pData->curCalc.Stat.Prev_Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat.Rel_Max.RelVelocity.MMValue - m_pData->curCalc.Stat.Prev_Rel_Max.RelVelocity.MMValue);
+//			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
+
+			GroupSummaryInfo GrInfo_Cur;
+			m_pData->curCalc.Group->GetGroupSummaryInfo(&GrInfo_Cur, m_pData->curCalc.Time.GetCurTime());
+
+			txtlen = sprintf_s(tmps, 300, "Group Velocity %3.3g | X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.GroupVelocity, GrInfo_Cur.Speed_3D.X, GrInfo_Cur.Speed_3D.Y, GrInfo_Cur.Speed_3D.Z);
+			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
+			txtlen = sprintf_s(tmps, 300, "Group Accel %3.3g | X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.Acceleration, GrInfo_Cur.Acceleration_3D.X, GrInfo_Cur.Acceleration_3D.Y, GrInfo_Cur.Acceleration_3D.Z);
+			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
+			txtlen = sprintf_s(tmps, 300, "Group Pos X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.Position.X, GrInfo_Cur.Position.Y, GrInfo_Cur.Position.Z);
+			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
+
 
 			posY += 10;
-			for (int i = 0; i < m_pData->curCalc.Group->m_Count; i++)
+			for (int i = 0; i < m_PtrCount; i++)
 			{
-				SPos tmp = m_pData->curCalc.Group->m_Array[i]->GetCurPosition();
-				txtlen = sprintf_s(tmps, 300, "Position  X=%g  Y=%g  Z=%g", tmp.X, tmp.Y, tmp.Z);
-				posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
+				SPos tmp = m_pData->curCalc.Group->m_Array[i]->GetCurVelocity();
+				posY += 20; 
+				DCMem->SetTextColor(mRGB[(i) % 16]);
+				txtlen = sprintf_s(tmps, 300, "%cP_%0.2d Vel / Pos", m_pData->curCalc.Group->m_Array[i]->GetParticleType() != SP_TYPE_NEGATIVE ? 'N':'A', i);
+				TextOutA(hDC, 1, posY, tmps, txtlen);
+
+				int tmpPosX = 130;
+				DCMem->SetTextColor(RGB(0, 0, 0));
+
+				txtlen = sprintf_s(tmps, 300, "S%3.3g", tmp.LEN());
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, "X%3.3g", tmp.X);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, "Y%3.3g", tmp.Y);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, "Z%3.3g", tmp.Z);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+
+				m_pData->curCalc.Group->m_Array[i]->GetCurPosition(tmp);
+
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, " / X%3.3g", tmp.X);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, "Y%3.3g", tmp.Y);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
+				tmpPosX += txtlen * 8 + 5;
+				txtlen = sprintf_s(tmps, 300, "Z%3.3g", tmp.Z);
+				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
 			}
-			posY += 10;
-			for (int i = 0; i < m_pData->curCalc.Group->m_Count; i++)
-			{
-				SPos tmp = m_pData->curCalc.Group->m_Array[i]->GetCurData()->Speed;
-				txtlen = sprintf_s(tmps, 300, "Speed = %g --  X=%g  Y=%g  Z=%g", CSpParticle::Get3D_Pwr1(tmp), tmp.X, tmp.Y, tmp.Z);
-				posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
-			}
-
-
-
-//				txtlen = sprintf_s(tmps, 300, "Time = %15.15g  | TimeStep = %15.15g ", pData[nPoints - 1].TimePoint, m_pData->curCalc.Group->m_pCalc->Time.CurStep);
-//				TextOutA(hDC, 1, 30, tmps, txtlen);
 		}
 		catch (...) { ; }
-
-
 		LeaveCriticalSection(&m_pData->curCalc.Group->m_cs);
 	}
 
 
 }
 
-void CFindDlg::OnBnClickedButtonshowtrace2()
+void CFindDlg::OnBnClicked_Refresh()
 {
-	Invalidate();
-	RedrawWindow();
+	::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
 }
 
 
@@ -252,8 +290,21 @@ void CFindDlg::OnTimer(UINT_PTR nIDEvent)
 	switch (nIDEvent)
 	{
 	case 1:
-		Invalidate();
-		RedrawWindow();
+		if (m_pData)
+		{
+			KillTimer(nIDEvent);
+			if (m_pData->m_FIND_REFRESH < 500)	m_pData->m_FIND_REFRESH = 500;
+
+			if (m_LiveCntr >= m_pData->m_FIND_REFRESH)
+			{
+				::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE| RDW_UPDATENOW| RDW_INVALIDATE);
+			}
+			m_LiveCntr -= 100;
+			if (m_LiveCntr <= 0) 
+				m_LiveCntr = m_pData->m_FIND_REFRESH;
+
+			SetTimer(nIDEvent, 100, nullptr);
+		}
 		break;
 	default:
 		break;
@@ -267,22 +318,77 @@ void CFindDlg::OnTimer(UINT_PTR nIDEvent)
 void CFindDlg::OnBnClickedCancel()
 {
 	// TODO: Add your control notification handler code here
-	if (m_pData)
+	if (m_pData && m_pData->curCalc.Group)
 	{
-		m_pData->FindState = 0;
-		m_pData->curCalc.State = 0;
+		m_pData->curCalc.Group->SetCalcState(0);
 	}
 
 	CDialogEx::OnCancel();
 }
 
 
-void CFindDlg::OnBnClickedButtonshowtrace()
+void CFindDlg::OnBnClicked_Next()
 {
-	m_pData->FindState |= M_STATE_DO_NEXT;
+	if (m_pData && m_pData->curCalc.Group)
+		m_pData->curCalc.Group->SetCalcState(M_STATE_DO_NEXT);
 }
 
-void CFindDlg::OnBnClickedButtonshowtrace3()
+void CFindDlg::OnBnClicked_NextAndReport()
 {
-	m_pData->FindState |= M_STATE_DO_NEXT| M_STATE_DO_REPORT;
+	if (m_pData && m_pData->curCalc.Group)
+		m_pData->curCalc.Group->SetCalcState(M_STATE_DO_NEXT | M_STATE_DO_REPORT);
+}
+
+
+///void SaveBitmapTest(char* in_FileName, HDC in_hdc, HBITMAP in_hBMP, HWND hWnd);
+
+void CFindDlg::OnBnClicked_Save()
+{
+	if (m_pData && m_hDCBitmap)
+	{
+		EnterCriticalSection(&m_pData->curCalc.Group->m_cs);
+
+		CPaintDC dc(this);
+		CDC DCMem;
+		DCMem.CreateCompatibleDC(&dc);
+
+		if (m_hDCBitmap)
+		{
+			HBITMAP hOldBitmap;       // Handle to the old bitmap
+			hOldBitmap = (HBITMAP)DCMem.SelectObject(m_hDCBitmap);
+
+			char fileMane[500];
+			sprintf_s(fileMane, "BMP\\FIND_NP%d_C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_nc%0.3d_PT%g_%I64d.bmp", 
+				m_pData->curCalc.Group->GetCount(), m_pData->curCalc.ClassicType, m_pData->curCalc.AdditiveType, 
+				m_pData->curCalc.WindType, m_pData->curCalc.DensityCalcType, m_pData->curCalc.AccCalcType, m_pData->curCalc.DensityDerivLevel,
+				m_pData->stat.Count, m_pData->curCalc.ParentSpaceThickness, GetTickCount64());
+			SaveBitmap(fileMane, DCMem, m_hDCBitmap);
+
+			DCMem.SelectObject(hOldBitmap);
+		}
+		LeaveCriticalSection(&m_pData->curCalc.Group->m_cs);
+	}
+}
+
+void CFindDlg::OnBnClickedButtonRefreshlive()
+{
+	m_LiveCntr = 10000;
+}
+
+void CFindDlg::OnBnClickedButtonMse()
+{
+
+		int PrevValue = (m_XYZ & SP_DRAW_PART_ALL);
+
+		m_XYZ &= ~SP_DRAW_PART_ALL;
+
+		if (PrevValue == SP_DRAW_PART_MAIN) m_XYZ |= SP_DRAW_PART_MS;
+		else
+			if (PrevValue == SP_DRAW_PART_MS) m_XYZ |= SP_DRAW_PART_ALL;
+			else
+				if (PrevValue == SP_DRAW_PART_ALL) m_XYZ |= SP_DRAW_PART_ETERNAL;
+				else
+					if (PrevValue == SP_DRAW_PART_ETERNAL) m_XYZ |= SP_DRAW_PART_MAIN;
+
+		m_uRedrawFlag = 1;
 }

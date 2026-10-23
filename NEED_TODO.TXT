@@ -1,0 +1,456 @@
+
+????перенести признаки отрисовки в частицы, а настройки в большую битовую строку
+????сделать структуру как битовый массив
+????автонастройка заполнения массива траектории в зависимости от статистики использования
+
+Переделать время в структуру с раздельным жранением целой и дробной части
+
+!!!!!!!!!!!!!!!!!!!!FindViewPointByTimeLinear_LE0
+
+добавить механизм вызова процедур из цикла расчета через/по количество итераций или продолжительности траектории (например, для красивой последовательности фото)
+
+проверить и настроить выравнивание
+
+hhh---Intrinsics — это специальные функции, предоставляемые компилятором для прямого использования аппаратных возможностей процессора
+hhh---Автоматическая векторизация в Visual C++. Visual C++ предоставляет механизмы автоматической оптимизации кода для использования SIMD-инструкций (SSE, AVX). Компилятор может автоматически преобразовывать обычный код в векторизованный без явного использования intrinsics.
+hhh---Использование продвинутых флагов оптимизации (например, -O3, -march=native в GCC) может значительно ускорить выполнение кода
+
+friend минимизировать
+
+!!!!Периодическийсброс позиции группы в 0 по всем траекториям и массивам через члем метод MoveOn(SPos delta) с накоплением траектории сбросов
+
+Продумать оптимизацию шага при движении прилипших
+
+1!!!!!!!!!!!!!!!				pCalcData->Density = 0.0;
+1!!!!!!!!!!!				pCalcData->Density *= m_CountDivider;
+1??????????????? pCalcData->Density
+
+!!!!!!ввести параметр - толщина барьера
+
+ввести потолок времени при итеррации
+оптимизировать определение точки выхода из невидимости за счет аналитического расчета предполагаемого момента выхода
+
+???доработать массив динамический траектории. Увеличить глубину. Выталкивание за счет резервной позиции, а не копирования
+
+массив AP в критической зоне
+
+!!!!продумать как убрать отставание на шаг скорости в тректории при рассчете на барьере. не очень страшно и нивелируется при сжатии, но некрасиво
+
+сделать сериализацию группы и всех ее составляющих
+
+!!!! проверить почему иногда на барьере обратновычисленная скорость выше 1
+
+============================delete   
+
+
+============================done
+++Основной вариант следования за фантомом - слепое с коррекцией в нормальной плоскости, так как движение фантома непрерывное. Изменение 
+++отрисовка не по идентификатору, а по времени
+++Вынести расчет ключевых точек на уровень их  возникновения с расчетом времени их возникновения и прерыванию предварительных расчетов
++++Ускориться за счет многпотокового вычисления relations
+++вывести текст с последними данными по группе
+++управлять элементами отрисовки группы
+++проверить плотность более 1 пример расчет при 40 для первой частицы в 0.6 времени
+++добавить проопуск посчитанных на предыдущем проходе relation 
+++трисовать последнее состояние группы
+++исправить расчет параметров группы
+++исправить центровку изображения в поиске
++++SP_STATE_REL_SPEED_AL_CHG >>>SP_STATE_PHANTOM_CRITICAL_CHANGED
++++ComputeParticleDataAtPhantomBarrier   NORMAL
++++переделать на время void CSP_Group::SetViewPoint(double in_Percents, double in_Spread)
++++FindViewPointByTime разбить на три процедуры Поиск минимального ИД, Линейного расчета, Поиска по траектории
++++Отрисовка связей по узлам, а не по точной точке видимости
++++добавить расчет второй производной скорости для предыдущего шага при перезде на новую позицию. Первая производная НЕИЗМЕННА
++++добавить коррекцию второй производной скорости при сжатии траектории
++++оптимизировать поиск точки видимости и исправить невидимость
++++добавить расчет с учетом второй производной скорости везде и всегда и без учета уровня глубины производной
++++уровень глубины производной только для экстраполяции в текущих данных, все что ранее персчитывать по факту следующего шага
++++продумать экстраполяцию второй производной скорости как зависимость от расстояния и скорости
++++При расчете позиции для GetMovement проверить вариант вычисления сверхней точки траектории, если она ближе
++++Блииииин!!!! При движении на предельной скорости есть изменение направления В ItgrFull учесть !!!!!!!!!
++++Ввести рассчитываемый флаг для исключениия проверок m_pCalc->CriticalRelativeSpeed > m_pCalc->Critical.Speed + m_pCalc->Critical.Speed
++++Сделать многоуровневый динамический массив траектории, аоследние два шага с максимальной точностью, далее схлопывание + второй такой же для совсем грубых данных
++++разобраться (m_Calc->curCalc.CurStep++ < m_Calc->Settings.StopIF.Iteration
++++разобраться со всеми CurStep
++++удалить CriticalRelativeSpeed как избыточный показатель
++++удалить #define SP_STATE_REL_SPEED_AL_CHG					0x00100000
++++удалить #define SP_STATE_REL_SPEED_AL					0x00010000 l;k;lk;lk;lk;lk
++++Определить точку выхода из невидимости
++++исправить расчет точки видимости по прямой вектора скорости
++++Добавить античастицу с плотностью 1 >>>> 0
++++Навести порядок со смесью флагов свойств и флагов резеьтатов
++++вывести признак типа частицы на график
++++убрать артефакты рассчетов по типам столкновений
++++сделать функцию возврата точки из массива траектории спрямленной до следующей точки
++++проверить необходимость CorrectRelatedParticles на разных этапах рассчета
++++убрать заблуждение в виде CorrectRelatedParticles
++++свести все предельные установки в одну структуру с предрасчитанными значениями для сравнения +/- Eps
++++при расчете на барьере необходимо аналитически вычисллять скорость
++++расчет при продавливании NP
++++расчет при продавливании AP
++++добавить TRACE_SHOWFLAGS INSIDE,
++++добавить TRACE_SHOWFLAGS ULTIMATE,
++++Продумать отрыв от фантома
++++скорректировать симметричность рассчета плотности и ускорения
++++AccelerationValue установить везде правило ---- Меньше нуля притягивает, больше нуля отталкивает
++++убрать GetDataByIdLinear и перенести назначение Velocity_Linear в TAD_
++++убрать SET_LENGHT_by_Pwr2
++++убрать int CSpParticle::GetPointCount()
++++добавить TRACE_SHOWFLAGS BEFREE,  >>> SP_DRAW_ULTIMATE  SP_DRAW_INSIDE
++++добавить TRACE_SHOWFLAGS BESLAVE,  >>> SP_DRAW_ULTIMATE  SP_DRAW_INSIDE
++++добавить параметр assert_Step в настройки
++++добавить автосохранение настроек при запуске расчета/поиска
++++добавить автозагрузку сохраненных последних настроек при старте программы
++++убрать GetMovement
++++Перевести получение данных внутри траектории на линейное
++++Убрать CalcPrevData
++++Добавить режим формирования фото через каждые dT времени по траектории и/или времени расчета
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+			/*
+			switch (pBSList->nMasters)
+			{
+			case 1:
+			{
+				DoItration = 0;
+				SPRelation* nextRelation = pBSList->List[0].RelationNext;
+
+				if ((pBSList->List[0].State & GR_PS_COLLISION_EXPELLED))
+				{ 
+					out_Data.Position = StartVector;
+					out_Data.Position += pCurData->Position;
+					out_Data.Velocity = StartVector;
+					out_Data.Velocity.SET_LENGHT(m_pCalc->Critical.Speed);
+					out_Data.AbsSpeed = m_pCalc->Critical.Speed;
+					if ((nextRelation->State & GR_PS_COLLISION_IS_INSIDE) == 0) 
+						nextRelation->State &= (0xFFFFFFFF ^ GR_PS_COLLISION_PRESENT);
+					else
+						nextRelation->State = pBSList->List[0].RelationCurent->State & (0xFFFFFFFF ^ GR_PS_COLLISION_IS_ULTIMATE);
+
+					nextRelation->DistancePwr2 = out_Data.Position.GetDistancePwr2(pBSList->List[0].RelationNext->ViewPointData.Position);
+					nextRelation->DistancePwr1 = sqrt(nextRelation->DistancePwr2);
+					nextRelation->DistancePwr3 = nextRelation->DistancePwr1 * nextRelation->DistancePwr2;
+
+					nextRelation->AccelerationValue = 0;
+					nextRelation->Acceleration_3D = { 0 };
+					nextRelation->DensityAtBasePoint = CSpParticle::Calc_RelativeDensity(SP_TYPE_NEGATIVE, m_pCalc->DensityCalcType, nextRelation->DistancePwr1, nextRelation->DistancePwr2);
+					nextRelation->RealDistancePwr1 = 0;
+
+					nextRelation->LastViewPointTime = nextRelation->ViewPointData.TimePoint;
+					*out_KeyPointTmp = pCurData->TimePoint + m_pCalc->Time.GetMinStep() * 0.5;
+				}
+				else
+				{
+					double MaxSelfMovePwr2 = GetIntersectionRadiusOfTwoSpheresPwr2(pCurData->Position, in_NextTime - pCurData->TimePoint, nextRelation->ViewPointData.Position, m_pCalc->Critical.Distance);
+
+					if (SelfMove.Position.LENPWR2() > MaxSelfMovePwr2)
+						SelfMove.Position.SET_LENGHT_by_Pwr2(MaxSelfMovePwr2);
+
+					SPos CurPos_VPosNew_Delta;
+					CurPos_VPosNew_Delta.SET_AS_DELTA(pCurData->Position, nextRelation->ViewPointData.Position);
+					SPos PS_RadiusFromVPosNew = CurPos_VPosNew_Delta;
+					PS_RadiusFromVPosNew.SET_LENGHT(m_pCalc->Critical.Distance);
+					PS_RadiusFromVPosNew += SelfMove.Position;
+					PS_RadiusFromVPosNew.SET_LENGHT(m_pCalc->Critical.Distance);
+					PS_RadiusFromVPosNew += nextRelation->ViewPointData.Position;
+
+					out_Data.Position = PS_RadiusFromVPosNew;
+
+					//проверка на непревышение предельной скорости
+					out_Data.Velocity = PS_RadiusFromVPosNew;
+					out_Data.Velocity -= pCurData->Position;
+					out_Data.Velocity *= dTimeMlplr;
+					out_Data.AbsSpeed = out_Data.Velocity.LEN();
+
+					ASSERT(out_Data.AbsSpeed <= m_pCalc->Critical.Speed);
+
+					nextRelation->DistancePwr1 = m_pCalc->Critical.Distance;
+					nextRelation->DistancePwr2 = m_pCalc->Critical.DistancePwr2;
+					nextRelation->DistancePwr3 = m_pCalc->CriticalDistancePwr3;
+
+					nextRelation->AccelerationValue = 0;
+					nextRelation->Acceleration_3D = { 0 };
+					nextRelation->DensityAtBasePoint = 0.0;
+					nextRelation->LastViewPointTime = nextRelation->ViewPointData.TimePoint;
+					///!!!!!!!!!!!!!!!
+
+					if (out_Data.AbsSpeed >= m_pCalc->Critical.Speed)
+					{
+						ret |= SP_STATE_ABS_SPEED_AL;
+						if (out_Data.AbsSpeed > m_pCalc->Critical.Speed)
+						{
+							*out_KeyPointTmp = pCurData->TimePoint + DeltaT * 0.7;
+							out_Data.AbsSpeed = m_pCalc->Critical.Speed;
+						}
+						if (pCurData->AbsSpeed < m_pCalc->Critical.Speed)
+						{
+							ret |= SP_STATE_ABS_CHANGE_LS;
+							*out_KeyPointTmp = pCurData->TimePoint + DeltaT * 0.7;
+						}
+						out_Data.Velocity.SET_LENGHT(out_Data.AbsSpeed);
+					}
+					else
+					{
+						if (pCurData->AbsSpeed >= m_pCalc->Critical.Speed)
+						{
+							ret |= SP_STATE_ABS_CHANGE_LS;
+							*out_KeyPointTmp = pCurData->TimePoint + DeltaT * 0.7;
+						}
+					}
+
+					out_Data.Density = 0.0;
+					nextRelation->State |= GR_PS_COLLISION_BESTUCK;
+					//!!!!!!!!!!!!!!ускорение и тд не здесь
+				}
+			}
+			break;
+			case 2:
+			{
+				DoItration = 0;
+				SPRelation* curRelation1 = pBSList->List[0].RelationCurent;
+				SPRelation* nextRelation1 = pBSList->List[0].RelationNext;
+				SPRelation* curRelation2 = pBSList->List[1].RelationCurent;
+				SPRelation* nextRelation2 = pBSList->List[1].RelationNext;
+
+				int tType = pBSList->List[0].State ^ pBSList->List[1].State;
+
+				if ((tType & GR_PS_COLLISION_EXPELLED))
+				{//NP-AP
+					double MaxSelfMovePwr2 = GetIntersectionRadiusOfTwoSpheresPwr2(pCurData->Position, in_NextTime - pCurData->TimePoint, nextRelation->ViewPointData.Position, m_pCalc->Critical.Distance);
+
+				}
+				else if ((pBSList->List[0].State & GR_PS_COLLISION_EXPELLED))
+				{//AP-AP
+
+
+				}
+				else 
+				{//NP-NP
+
+
+				}
+
+
+
+				SPos PlaneNormal; PlaneNormal.SET_AS_DELTA(nextRelation1->ViewPointData.Position, nextRelation2->ViewPointData.Position);
+				double DistanceBtwMastersPwr2 = PlaneNormal.LENPWR2();
+				SPos midPoint;	  midPoint.SET_AS_MIDDLE_POINT(nextRelation1->ViewPointData.Position, nextRelation2->ViewPointData.Position);
+
+				if (DistanceBtwMastersPwr2 <= 4 * m_pCalc->Critical.DistancePwr2)
+				{//
+					SPos destPoint = pCurData->Position;
+					destPoint.SET_AS_PROJECTION_ONTO_PLANE(PlaneNormal);
+					double Radius = sqrt(m_pCalc->Critical.DistancePwr2 - DistanceBtwMastersPwr2 * 0.25);
+					destPoint.MOVE_TO_DISTANCE_FROM(midPoint, Radius);
+					double distByBS = destPoint.GetDistance(pCurData->Position);
+
+					out_Data.Position = destPoint;
+					if (distByBS > in_NextTime - pCurData->TimePoint)
+					{
+
+						out_Data.Position.MOVE_TO_DISTANCE_FROM(pCurData->Position, in_NextTime - pCurData->TimePoint);
+
+					}
+
+
+
+					double SpeedRelative = SData::GetRelativeSpeed(curRelation1->ViewPointData, curRelation2->ViewPointData, NULL);
+					double distByBS2 = out_Data.Position.GetDistance(pCurData->Position);
+					double Speed = SpeedRelative * sqrt(1.0 - Radius * Radius) / (Radius + Radius);
+					double curDistToMP = out_Data.Position.GetDistance(midPoint);
+
+
+
+					if (distByBS * dTimeMlplr <= m_pCalc->Critical.Speed + m_pCalc->Time.GetPrecSpeed())
+					{
+						SPos ComplexPos = pCurData->Position; ComplexPos += SelfMove.Position;
+						out_Data.Position.SET_AS_PROJECTION_ONTO_PLANE(ComplexPos, midPoint, PlaneNormal);
+						out_Data.Position.MOVE_TO_DISTANCE_FROM(midPoint, Radius);
+
+						//далее все показатели кроме позиции с отставанием на шаг, так как имеют только информативный характер и не учитываются в расчетах
+						//скорость как изменение позиции S = T * (V1 + V2) / 2  >> 2*S / T - V1 = V2 = (S+S)/T - V1
+						out_Data.Velocity = out_Data.Position;
+						out_Data.Velocity -= pCurData->Position;
+						out_Data.AbsSpeed = out_Data.Position.GetDistance(pCurData->Position) * dTimeMlplr;
+						if (out_Data.AbsSpeed > m_pCalc->Critical.Speed) out_Data.AbsSpeed = m_pCalc->Critical.Speed;
+						out_Data.Velocity.SET_LENGHT(out_Data.AbsSpeed);
+						out_Data.Accel_2_3D = out_Data.Velocity;
+						out_Data.Accel_2_3D -= pCurData->Velocity;
+						out_Data.Accel_2_3D *= dTimeMlplr;
+					}
+					else DoItration = 1;
+				}
+				else DoItration = 1;
+
+				if (DoItration)
+				{
+					if (PlaneNormal.DOT(ByNormal.Accel_2_3D) >= 0.0)
+						pBSP->DeleteRelatedListItemById(in_IdParticle, 1);
+					else
+						pBSP->DeleteRelatedListItemById(in_IdParticle, 0);
+				}
+				else break;
+			}
+
+			default:
+				ASSERT(0);
+				break;
+			}
+			*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								/*
+					if (BSList->nMasters == 1)
+					{
+						pSingleRel = pRelations + m_Relations.GetRelationPos(i, BSList->List[0].IdMaster);
+
+						SPos normal; 
+						normal.SET_AS_NORMAL_VECTOR(pCalcData->Position, pSingleRel->ViewPointData.Position, m_pCalc->Critical.Distance);
+
+						ASSERT((pSingleRel->State & GR_PS_COLLISION_DISTANCE) && pSingleRel->DistancePwr1 == m_pCalc->Critical.Distance);
+
+						//!!!!!!!!!!!!!!!!!корректировка позиции и скоростина данном этапе недопустима
+
+						//корректировка ускорения
+						////?????7 ускорение равно проекции ускорения VP на нормаль (прямая [ViewPoint,Particle]) + проекция остальных на плоскость
+						//??????ускорение равно ускорению VP + проекция остальных на плоскость
+						pSelfRel->AsSelf.ByNormalData.Accel_2_3D.SET_AS_PROJECTION_ONTO_PLANE_NORMAL(normal);
+						pCalcData->Accel_2_3D = pSelfRel->AsSelf.ByNormalData.Accel_2_3D;
+
+						ASSERT(fabs(pCalcData->Accel_2_3D.X) < 1.0e80);
+
+						SPos tmp = normal;
+						tmp.SET_AS_PROJECTION_OF_TO_R1(pSingleRel->ViewPointData.Accel_2_3D);
+						pCalcData->Accel_2_3D.ADD(tmp);
+						ASSERT(fabs(pCalcData->Accel_2_3D.X) < 1.0e80);
+
+						pCalcData->Jerk_3_3D = pSelfRel->AsSelf.ByNormalData.Jerk_3_3D;
+						pCalcData->Jerk_3_3D.SET_AS_PROJECTION_OF_TO_R1(normal);
+						tmp = normal;
+						tmp.SET_AS_PROJECTION_OF_TO_R1(pSingleRel->ViewPointData.Jerk_3_3D);
+						pCalcData->Jerk_3_3D.ADD(tmp);
+						//pCalcData->Jerk_3_3D = { 0 };
+					}
+					else if (BSList->nMasters == 2)
+					{
+						SPRelation* pSingleRel_0 = pRelations + m_Relations.GetRelationPos(i, BSList->List[0].IdMaster);
+						SPRelation* pSingleRel_1 = pRelations + m_Relations.GetRelationPos(i, BSList->List[1].IdMaster);
+
+						//ASSERT(0);
+						SPos PointVPMiddle;
+						PointVPMiddle.SET_AS_MIDDLE_POINT(pSingleRel_0->ViewPointData.Position, pSingleRel_1->ViewPointData.Position);
+
+						SPos NormalVP = pSingleRel_0->ViewPointData.Position;
+						NormalVP.MINUS(pSingleRel_1->ViewPointData.Position);
+
+						double DistanceVP_PWR2 = NormalVP.LENPWR2();
+						double DistParticleToMVP = sqrt(m_pCalc->Critical.DistancePwr2 - DistanceVP_PWR2 * 0.25);
+
+						SPos PartPprojToPlane;
+						PartPprojToPlane.SET_AS_PROJECTION_ONTO_PLANE(pCalcData->Position, PointVPMiddle, pSingleRel_0->ViewPointData.Position);///!!!!!!!!!!!!!!!!!!   NormalVP
+						PartPprojToPlane.MINUS(PointVPMiddle);
+						PartPprojToPlane.SET_LENGHT(DistParticleToMVP);
+						PartPprojToPlane.ADD(PointVPMiddle);
+
+						SPos Norm0;  Norm0.SET_AS_NORMAL_VECTOR(pSingleRel_0->ViewPointData.Position, pCalcData->Position, m_pCalc->Critical.Distance);
+						SPos Norm1;  Norm1.SET_AS_NORMAL_VECTOR(pSingleRel_1->ViewPointData.Position, pCalcData->Position, m_pCalc->Critical.Distance);
+
+						//корректировка ускорения
+						//ускорение равно проекции ускорения VP на нормаль (прямая [ViewPoint,Particle]) + проекция остальных на плоскость
+
+						SPos CrossLine = Norm0;
+						CrossLine.CROSS(Norm1);
+						CrossLine.MULT((pCalcData->Accel_2_3D.DOT(CrossLine) / CrossLine.LENPWR2()));
+						pCalcData->Accel_2_3D = CrossLine;
+						ASSERT(fabs(pCalcData->Accel_2_3D.X) < 1.0e80);
+
+						SPos tmpAccel3D = Norm0;
+						tmpAccel3D.SET_AS_PROJECTION_OF_TO_R1(pSingleRel_1->ViewPointData.Accel_2_3D);
+						pCalcData->Accel_2_3D.ADD(tmpAccel3D);
+						ASSERT(fabs(pCalcData->Accel_2_3D.X) < 1.0e80);
+
+						tmpAccel3D = Norm1;
+						tmpAccel3D.SET_AS_PROJECTION_OF_TO_R1(pSingleRel_0->ViewPointData.Accel_2_3D);
+						pCalcData->Accel_2_3D.ADD(tmpAccel3D);
+						ASSERT(fabs(pCalcData->Accel_2_3D.X) < 1.0e80);
+
+						CrossLine = Norm0;
+						CrossLine.CROSS(Norm1);
+						CrossLine.MULT((pCalcData->Jerk_3_3D.DOT(CrossLine) / CrossLine.LENPWR2()));
+						pCalcData->Jerk_3_3D = CrossLine;
+
+						SPos tmpAccelDeriv3D = Norm0;
+						tmpAccelDeriv3D.SET_AS_PROJECTION_OF_TO_R1(pSingleRel_1->ViewPointData.Jerk_3_3D);
+						pCalcData->Jerk_3_3D.ADD(tmpAccelDeriv3D);
+
+						tmpAccelDeriv3D = Norm1;
+						tmpAccelDeriv3D.SET_AS_PROJECTION_OF_TO_R1(pSingleRel_0->ViewPointData.Jerk_3_3D);
+						pCalcData->Jerk_3_3D.ADD(tmpAccelDeriv3D);
+						//pCalcData->Jerk_3_3D = { 0 };
+					}
+					else if (BSList->nMasters > 2)
+					{
+						ASSERT(0);
+					}
+					*/
+
+

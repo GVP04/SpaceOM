@@ -1,7 +1,8 @@
-// CDrawDlg.cpp : implementation file
+﻿// CDrawDlg.cpp : implementation file
 //
 
 #include "pch.h"
+#include "CommonFunc.h"
 #include "SpaceOM.h"
 #include "afxdialogex.h"
 #include "CDrawDlg.h"
@@ -18,29 +19,29 @@ CDrawDlg::CDrawDlg(SP_Calc* in_pData, CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_DIALOGDRAW, pParent)
 {
     m_pData = in_pData;
-	m_hDCBitmap = NULL;
+	m_hDCBitmap = nullptr;
+	m_ViewPrc = 100.0;
+	m_ViewSpread = 100.0;
 
-
-	m_WindowPos.X = 0;
-	m_WindowPos.Y = 0;
-	m_WindowPos.Z = 0;
+	m_pData->DrawSet.WindowPos = { 0 };
 
 	m_uRedrawFlag = 1;
+
+	m_XYZ = SP_DRAW_XY | SP_DRAW_PART_MS;
 }
 
 CDrawDlg::~CDrawDlg()
 {
 	if (m_hDCBitmap) DeleteObject(m_hDCBitmap);
-	m_hDCBitmap = NULL;
-
+	m_hDCBitmap = nullptr;
 }
 
 void CDrawDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_SLIDERMGNF, m_SliderMgnf);
-	DDX_Control(pDX, IDC_SLIDERSTARTX, m_SliderStartX);
-	DDX_Control(pDX, IDC_SLIDERSTARTY, m_SliderStartY);
+	DDX_Control(pDX, IDC_SLIDERVIEWSPREAD, m_SliderSpread);
+	DDX_Control(pDX, IDC_SLIDERVIEWPRC, m_SliderViewPrc);
 }
 
 
@@ -50,10 +51,14 @@ BEGIN_MESSAGE_MAP(CDrawDlg, CDialogEx)
 	ON_WM_SIZE()
 	ON_WM_VSCROLL()
 	ON_WM_HSCROLL()
-	ON_NOTIFY(NM_RELEASEDCAPTURE, IDC_SLIDERMGNF, &CDrawDlg::OnReleasedcaptureSlidermgnf)
-	ON_NOTIFY(TRBN_THUMBPOSCHANGING, IDC_SLIDERMGNF, &CDrawDlg::OnThumbposchangingSlidermgnf)
-	ON_BN_CLICKED(IDC_BUTTONREFRESH, &CDrawDlg::OnBnClickedButtonrefresh)
-	ON_BN_CLICKED(IDC_BUTTONREFRESH2, &CDrawDlg::OnBnClickedButtonrefresh2)
+	ON_BN_CLICKED(IDC_BUTTON_REFRESH, &CDrawDlg::OnBnClicked_Refresh)
+	ON_BN_CLICKED(IDC_BUTTON_SAVE, &CDrawDlg::OnBnClicked_Save)
+	ON_BN_CLICKED(IDC_BUTTON_UPLEFT, &CDrawDlg::OnBnClicked_UpLeft)
+	ON_BN_CLICKED(IDC_BUTTON_CENTER, &CDrawDlg::OnBnClicked_Center)
+	ON_BN_CLICKED(IDC_BUTTON_XYZ, &CDrawDlg::OnBnClickedButtonXyz)
+	ON_BN_CLICKED(IDC_BUTTONCMD, &CDrawDlg::OnBnClickedButtoncmd)
+	ON_BN_CLICKED(IDC_BUTTON_GROUP, &CDrawDlg::OnBnClickedButtonGroup)
+	ON_BN_CLICKED(IDC_BUTTON_MSE, &CDrawDlg::OnBnClickedButtonMse)
 END_MESSAGE_MAP()
 
 
@@ -62,11 +67,11 @@ END_MESSAGE_MAP()
 
 void CDrawDlg::OnPaint()
 {
-
-	CPaintDC dc(this); 
-
-	if (m_pData)
+	CPaintDC dc(this);
+	if (m_pData && m_pData->Group && m_pData->Group->m_Array)
 	{
+		EnterCriticalSection(&m_pData->Group->m_cs);
+
 		HBITMAP hOldBitmap;       // Handle to the old bitmap
 
 		// Create a memory device context compatible with the device. 
@@ -74,7 +79,7 @@ void CDrawDlg::OnPaint()
 		dc.GetClipBox(&re);
 		CDC DCMem;
 		DCMem.CreateCompatibleDC(&dc);
-		if (m_hDCBitmap == NULL)
+		if (m_hDCBitmap == nullptr)
 		{
 			///////////CRect ClientRe;
 			///////////GetClientRect(&ClientRe);
@@ -88,279 +93,63 @@ void CDrawDlg::OnPaint()
 		hOldBitmap = (HBITMAP)DCMem.SelectObject(m_hDCBitmap);
 		if (m_uRedrawFlag)
 		{
-			//PaintToCDC(&DCMem);
-			PaintTraceToCDC(&DCMem, m_pData, SP_DRAW_XY);
+			SDrawSettings oldDrawSet = m_pData->DrawSet;
+
+			SPos TraceSize = { 0 };
+			int BMP_Size = (int) (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y ? m_pData->DrawSet.BMP_Size.Y : m_pData->DrawSet.BMP_Size.X);
+
+			m_pData->Group->SetViewPoint(m_pData->DrawSet.ViewPoint.TimeInPc, m_pData->DrawSet.ViewPoint.Spread, m_XYZ);
+			m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint.StartIdx, m_pData->DrawSet.ViewPoint.EndIdx);
+
+			TraceSize.SET_AS_DELTA(m_pData->DrawSet.PosMax, m_pData->DrawSet.PosMin);
+			if (TraceSize.X == 0.0 && TraceSize.Y == 0.0 && TraceSize.Z == 0.0) TraceSize.X = TraceSize.Y = TraceSize.Z = 10.0;
+
+			if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z)
+				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
+			else
+				if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z)
+					m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
+				else
+					m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Z;
+
+			m_pData->DrawSet.ViewMltpl *= 0.98;
+
+			SPos delta00 = { 0 };
+
+			if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
+				delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
+			else
+				delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
+
+			m_pData->DrawSet.ViewMltpl *= m_pData->DrawSet.ViewMltpl_Ext;
+
+			m_pData->DrawSet.m_00_Pos.X += (m_pData->DrawSet.BMP_Size.X - (m_pData->DrawSet.PosMax.X - m_pData->DrawSet.PosMin.X) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.X * m_pData->DrawSet.ViewMltpl;
+			m_pData->DrawSet.m_00_Pos.Y += (m_pData->DrawSet.BMP_Size.Y - (m_pData->DrawSet.PosMax.Y - m_pData->DrawSet.PosMin.Y) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.Y * m_pData->DrawSet.ViewMltpl;
+
+			
+			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | SP_DRAW_CLEARBKG | SP_DRAW_TEXT | SP_DRAW_GROUPINFO, delta00);
+
+			m_pData->DrawSet = oldDrawSet;
+
 			m_uRedrawFlag = 0;
 		}
 
-		::BitBlt(dc.m_hDC, re.left, re.top, re.Width(), re.Height(), DCMem.m_hDC, re.left + (int)m_WindowPos.X, re.top + (int)m_WindowPos.Y, SRCCOPY);
+		::BitBlt(dc.m_hDC, re.left, re.top, re.Width(), re.Height(), DCMem.m_hDC, re.left + (int)m_pData->DrawSet.WindowPos.X, re.top + (int)m_pData->DrawSet.WindowPos.Y, SRCCOPY);
 
 		// Select the old bitmap back into the device context.
 		DCMem.SelectObject(hOldBitmap);
-	}
 
-}
-
-
-
-
-void CDrawDlg::PaintToCDC(CDC* DCMem)
-{
-	if (DCMem && m_pData && m_pData->Group)
-	{
-		EnterCriticalSection(&m_pData->Group->m_cs);
-
-		DCMem->SetBkMode(TRANSPARENT);
-		DCMem->FillSolidRect(0,0,(int)m_pData->DrawSet.BMP_Size.X, (int)m_pData->DrawSet.BMP_Size.Y,RGB(255,255,255));
-
-		DCMem->SetBkColor(RGB(255,255,255));
-		DCMem->SetTextColor(RGB(0, 0, 0));
-
-
-		try
-		{
-
-			int nTrace = m_pData->Group->m_Count;
-			if (nTrace > 1 && m_pData->Group->m_Array[0] && m_pData->Group->m_Array[0]->m_Data)
-			{
-
-				int mRGB[16] = { 
-					RGB(255, 0, 0),RGB(0, 255, 0),RGB(0, 0, 255),RGB(255, 255, 0),RGB(255, 0, 255),RGB(0, 255, 255),
-					RGB(255, 127, 0),RGB(255, 0, 127),RGB(255, 127, 127),RGB(127, 255, 0),RGB(0, 255, 127),RGB(127, 0, 255),
-					RGB(0, 127, 255),RGB(0, 127, 127),RGB(127, 0, 127),RGB(127, 127, 0),
-					};
-
-				HDC hDC = DCMem->m_hDC;
-
-				int nPoints = m_pData->Group->m_Array[0]->m_Data->CurPos + 1;
-				SData* pData = m_pData->Group->m_Array[0]->m_Data->m_Array;
-				SData VP_Data = { 0 };
-
-				char tmps[300];
-				int txtlen = sprintf_s(tmps, 300, "nPoints = %d", nPoints);
-				TextOutA(hDC, 1, 10, tmps, txtlen);
-				txtlen = sprintf_s(tmps, 300, "Time = %15.15g  | TimeStep = %15.15g ", pData[nPoints-1].TimePoint, m_pData->Group->m_pCalc->Time.CurStep);
-				TextOutA(hDC, 1, 30, tmps, txtlen);
-
-				int iLastY = 0;
-
-				for (int i = 0; i < nTrace; i++)
-				{
-					pData = m_pData->Group->m_Array[i]->m_Data->m_Array;
-
-					txtlen = sprintf_s(tmps, 300, "Speed   %g | X=%g Y=%g Z=%g", 
-						sqrt(pData[nPoints - 1].Speed.X * pData[nPoints - 1].Speed.X + pData[nPoints - 1].Speed.Y * pData[nPoints - 1].Speed.Y + pData[nPoints - 1].Speed.Z * pData[nPoints - 1].Speed.Z)
-						, pData[nPoints - 1].Speed.X, pData[nPoints - 1].Speed.Y, pData[nPoints - 1].Speed.Z);
-					TextOutA(hDC, 1, 50 + i * 50, tmps, txtlen);
-
-					txtlen = sprintf_s(tmps, 300, "Dencity %g | X=%g Y=%g Z=%g", 
-						sqrt(pData[nPoints - 1].Dencity3D.X * pData[nPoints - 1].Dencity3D.X + pData[nPoints - 1].Dencity3D.Y * pData[nPoints - 1].Dencity3D.Y + pData[nPoints - 1].Dencity3D.Z * pData[nPoints - 1].Dencity3D.Z)
-						, pData[nPoints - 1].Dencity3D.X, pData[nPoints - 1].Dencity3D.Y, pData[nPoints - 1].Dencity3D.Z);
-					TextOutA(hDC, 1, iLastY = 70 + i * 50, tmps, txtlen);
-				}
-
-				SMinMaxRelation out_Min, out_Max;
-				m_pData->Group->GetMinMaxRelation(&out_Min, &out_Max);
-
-				txtlen = sprintf_s(tmps, 300, "MIN RELATIVE   Distance = %g | Speed = %g", out_Min.Distance.MMValue, sqrt(out_Min.Speed.MMValue));
-				TextOutA(hDC, 1, iLastY + 50, tmps, txtlen);
-				txtlen = sprintf_s(tmps, 300, "MAX RELATIVE   Distance = %g | Speed = %g", out_Max.Distance.MMValue, sqrt(out_Max.Speed.MMValue));
-				TextOutA(hDC, 1, iLastY + 70, tmps, txtlen);
-
-				for (int idPrt = 0; idPrt < nTrace; idPrt++)
-				{
-					int Pwr2Id = 1 << idPrt;
-
-					if ((m_pData->DrawSet.ShowItems & Pwr2Id) && (Pwr2Id & m_pData->DrawSet.ShowLinksFrom))
-					{
-						nPoints = m_pData->Group->m_Array[idPrt]->m_Data->CurPos + 1;
-						HPEN PenLink = CreatePen(PS_SOLID, 1, mRGB[(idPrt + 8) % 16]);
-						SelectObject(hDC, PenLink);
-
-						pData = m_pData->Group->m_Array[idPrt]->m_Data->m_Array;
-						if (m_pData->DrawSet.nLinks == 0) m_pData->DrawSet.nLinks = 40;
-
-						int ViewStep = nPoints / m_pData->DrawSet.nLinks;
-						if (ViewStep < 1) ViewStep = 1;
-
-						for (int i = 0; i < nPoints; i+= ViewStep)
-						{
-							int posX = (int)(m_pData->DrawSet.m_00_Pos.X + (((double)pData[i].position.X) * m_pData->DrawSet.ViewMltpl));
-							int posY = (int)(m_pData->DrawSet.m_00_Pos.Y + (((double)pData[i].position.Y) * m_pData->DrawSet.ViewMltpl));
-
-							MoveToEx(hDC, posX, posY, NULL);
-
-							for (int j = 0; j < nTrace; j++)
-								if (i != j && ((1 << j) & m_pData->DrawSet.ShowLinksTo))
-								{
-									m_pData->Group->m_Array[j]->FindViewPoint(&VP_Data, pData + i, pData[i].TimePoint);
-
-									LineTo(hDC, (int)(m_pData->DrawSet.m_00_Pos.X + (((double)VP_Data.position.X) * m_pData->DrawSet.ViewMltpl)), (int)(m_pData->DrawSet.m_00_Pos.Y + (((double)VP_Data.position.Y) * m_pData->DrawSet.ViewMltpl)));
-									MoveToEx(hDC, posX, posY, NULL);
-								}
-						}
-						DeleteObject(PenLink);
-					}
-				}
-
-				for (int idPrt = 0; idPrt < nTrace; idPrt++)
-				{
-					int Pwr2Id = 1 << idPrt;
-
-					if ((m_pData->DrawSet.ShowItems & Pwr2Id))
-					{
-						nPoints = m_pData->Group->m_Array[idPrt]->m_Data->CurPos + 1;
-						HPEN PenPtr = CreatePen(PS_SOLID, 1, mRGB[idPrt % 16]);
-
-						pData = m_pData->Group->m_Array[idPrt]->m_Data->m_Array;
-
-						int iStep = nPoints / 10000;
-						if (iStep < 1) iStep = 1;
-						SelectObject(hDC, PenPtr);
-
-						int posX = (int)(m_pData->DrawSet.m_00_Pos.X + (((double)pData[0].position.X) * m_pData->DrawSet.ViewMltpl));
-						int posY = (int)(m_pData->DrawSet.m_00_Pos.Y + (((double)pData[0].position.Y) * m_pData->DrawSet.ViewMltpl));
-
-						MoveToEx(hDC, posX + 2, posY + 2, NULL);
-						LineTo(hDC, posX - 2, posY + 2);
-						MoveToEx(hDC, posX - 2, posY + 2, NULL);
-						LineTo(hDC, posX + 2, posY - 2);
-						MoveToEx(hDC, posX + 2, posY - 2, NULL);
-						LineTo(hDC, posX - 2, posY - 2);
-						MoveToEx(hDC, posX - 2, posY - 2, NULL);
-						LineTo(hDC, posX + 2, posY + 2);
-
-						for (int i = 1; i < nPoints; i += iStep)
-						{
-							posX = (int)(m_pData->DrawSet.m_00_Pos.X + (((double)pData[i].position.X) * m_pData->DrawSet.ViewMltpl));
-							posY = (int)(m_pData->DrawSet.m_00_Pos.Y + (((double)pData[i].position.Y) * m_pData->DrawSet.ViewMltpl));
-
-							LineTo(hDC, posX, posY);
-							MoveToEx(hDC, posX, posY, NULL);
-						}
-						DeleteObject(PenPtr);
-					}
-				}
-
-
-/*
-				HPEN Pen1 = CreatePen(PS_SOLID, 1, RGB(255, 0, 0));
-				HPEN Pen2 = CreatePen(PS_SOLID, 1, RGB(0, 255, 0));
-				HPEN Pen12 = CreatePen(PS_SOLID, 1, RGB(0, 0, 255));
-				HPEN Pen21 = CreatePen(PS_SOLID, 1, RGB(0, 255, 155));
-
-				pData = m_pData->Group->m_Array[0]->m_Data->m_Array;
-				int posX = (int)(m_00_Pos.X + (((double)pData[0].position.X) * m_Mltpl));
-				int posY = (int)(m_00_Pos.Y + (((double)pData[0].position.Y) * m_Mltpl));
-				MoveToEx(hDC, posX, posY, NULL);
-
-				double LastRelativeSpeed = 0.0;
-
-				if (m_nLinks == 0) m_nLinks = 40;
-
-				int ViewStep = nPoints / m_nLinks;
-				if (ViewStep < 1 || nPoints / ViewStep > 400) ViewStep = nPoints / 40;
-
-				for (int i = 1; i < nPoints; i++)
-				{
-					if ((m_ShowItems & 0x0002) && (i % ViewStep) == 1)
-					{
-						m_pData->Group->m_Array[1]->FindViewPoint(&VP_Data, pData + i, pData[i].TimePoint);
-
-						LastRelativeSpeed = CSpParticle::GetRelativeSpeed(VP_Data, pData[i]);
-
-						SelectObject(hDC, Pen12);
-						LineTo(hDC, (int)(m_00_Pos.X + (((double)VP_Data.position.X) * m_Mltpl)), (int)(m_00_Pos.Y + (((double)VP_Data.position.Y) * m_Mltpl)));
-						MoveToEx(hDC, posX, posY, NULL);
-					}
-
-					posX = (int)(m_00_Pos.X + (((double)pData[i].position.X) * m_Mltpl));
-					posY = (int)(m_00_Pos.Y + (((double)pData[i].position.Y) * m_Mltpl));
-
-					if ((m_ShowItems & 0x0001))
-					{
-						SelectObject(hDC, Pen1);
-						LineTo(hDC, posX, posY);
-					}
-					MoveToEx(hDC, posX, posY, NULL);
-				}
-
-				nPoints = m_pData->Group->m_Array[1]->m_Data->CurPos + 1;
-				pData = m_pData->Group->m_Array[1]->m_Data->m_Array;
-
-				posX = (int)(m_00_Pos.X + (((double)pData[0].position.X) * m_Mltpl));
-				posY = (int)(m_00_Pos.Y + (((double)pData[0].position.Y) * m_Mltpl));
-				MoveToEx(hDC, posX, posY, NULL);
-
-				for (int i = 1; i < nPoints; i++)
-				{
-					if ((m_ShowItems & 0x0008) && (i % ViewStep) == 1)
-					{
-						m_pData->Group->m_Array[0]->FindViewPoint(&VP_Data, pData + i, pData[i].TimePoint);
-						LastRelativeSpeed = CSpParticle::GetRelativeSpeed(VP_Data, pData[i]);
-
-						SelectObject(hDC, Pen21);
-						LineTo(hDC, (int)(m_00_Pos.X + (((double)VP_Data.position.X) * m_Mltpl)), (int)(m_00_Pos.Y + (((double)VP_Data.position.Y) * m_Mltpl)));
-						MoveToEx(hDC, posX, posY, NULL);
-					}
-
-					posX = (int)(m_00_Pos.X + (((double)pData[i].position.X) * m_Mltpl));
-					posY = (int)(m_00_Pos.Y + (((double)pData[i].position.Y) * m_Mltpl));
-
-					if ((m_ShowItems & 0x0004))
-					{
-						SelectObject(hDC, Pen2);
-						LineTo(hDC, posX, posY);
-					}
-					MoveToEx(hDC, posX, posY, NULL);
-				}
-
-				txtlen = sprintf_s(tmps, 300, "Relative Speed %g", LastRelativeSpeed);
-				TextOutA(hDC, 1, 150, tmps, txtlen);
-
-
-				DeleteObject(Pen1);
-				DeleteObject(Pen2);
-				DeleteObject(Pen12);
-				DeleteObject(Pen12);
-*/
-
-			}
-		}
-		catch (...) { ; }
-
-		
 		LeaveCriticalSection(&m_pData->Group->m_cs);
 	}
-
-
 }
+
+
 
 void CDrawDlg::OnBnClickedCancel()
 {
     // TODO: Add your control notification handler code here
     CDialogEx::OnCancel();
 }
-
-//void CDrawDlg::OnDeltaposSpinmagnific(NMHDR* pNMHDR, LRESULT* pResult)
-//{
-//	LPNMUPDOWN pNMUpDown = reinterpret_cast<LPNMUPDOWN>(pNMHDR);
-	// TODO: Add your control notification handler code here
-//	if (pNMUpDown)
-//	{
-//		int tmpPos = pNMUpDown->iPos + pNMUpDown->iDelta;
-//		m_SpinMagn.SetPos(tmpPos);
-//		m_Mltpl = 1000.0;
-//		double dlt = tmpPos >= 0 ? 1.5 : 0.7;
-//		if (tmpPos < 0) tmpPos = -tmpPos;
-//
-//		while (tmpPos-- > 0) m_Mltpl *= dlt;
-//
-//		RedrawMe();
-//	}
-//
-//	*pResult = 0;
-//}
 
 void GetMgnPos(int* out_Pos, double* out_Mgnf, double in_Data, int in_FullRange)
 {
@@ -387,57 +176,121 @@ void GetMgnPos(int* out_Pos, double* out_Mgnf, double in_Data, int in_FullRange)
 		else
 		{
 			int idxTmp = PosIn / dStep;
-			*out_Mgnf = mgnfRange[idxTmp] + (mgnfRange[idxTmp+1] - mgnfRange[idxTmp]) * ((double)(PosIn % dStep)) / (double)dStep;
+			*out_Mgnf = mgnfRange[idxTmp] + (mgnfRange[idxTmp + 1] - mgnfRange[idxTmp]) * ((double)(PosIn % dStep)) / (double)dStep;
 		}
 	}
 }
 
-double CDrawDlg::SetMltpl(double in_Mltpl)
+void GetPrcPos(int* out_Pos, double* out_Mgnf, double in_Data, int in_FullRange)
 {
-	double ret = m_pData->DrawSet.ViewMltpl;
+	double mgnfRange[8] = { 0.000001, 0.01, 0.1, 1.01, 10.0, 20.0, 50.0, 100.0 };
+	int iPos;
+	int dStep = in_FullRange / 7;
 
-	m_pData->DrawSet.ViewMltpl = in_Mltpl;
+	if (out_Pos)
+	{
+		if (in_Data <= mgnfRange[0]) *out_Pos = 0;
+		else if (in_Data >= mgnfRange[7]) *out_Pos = in_FullRange;
+		else
+		{
+			for (iPos = 1; iPos < 6 && in_Data > mgnfRange[iPos]; iPos++);
 
-	m_SliderMgnf.SetRange(0, 140);
+			*out_Pos = (int)((iPos - 1) * dStep + dStep * (in_Data - mgnfRange[iPos - 1]) / (mgnfRange[iPos] - mgnfRange[iPos - 1]));
+		}
+	}
+	else if (out_Mgnf)
+	{
+		int PosIn = (int)in_Data;
+		if (PosIn < 0) *out_Mgnf = mgnfRange[0];
+		else if (PosIn > 140) *out_Mgnf = mgnfRange[7];
+		else
+		{
+			int idxTmp = PosIn / dStep;
+			*out_Mgnf = mgnfRange[idxTmp] + (mgnfRange[idxTmp + 1] - mgnfRange[idxTmp]) * ((double)(PosIn % dStep)) / (double)dStep;
+		}
+	}
+}
+
+
+void CDrawDlg::SetMltplSliderPos()
+{
+	//if (m_pData)   !!!!!!!!!!!!!!
+	{
+		m_SliderMgnf.SetRange(0, 140);
+
+		int posMgn;
+		GetMgnPos(&posMgn, nullptr, m_pData->DrawSet.ViewMltpl_Ext, 140);
+		m_SliderMgnf.SetPos(posMgn);
+	}
+}
+
+
+double CDrawDlg::SetViewPrc(double in_Prc)
+{
+	double ret = m_ViewPrc;
+	m_ViewPrc = in_Prc;
+
+	if (m_ViewPrc < 0.0 || m_ViewPrc > 100.0) m_ViewPrc = 100.0;
+	m_SliderViewPrc.SetRange(0, 140);
 
 	int posMgn;
-	GetMgnPos(&posMgn, NULL, m_pData->DrawSet.ViewMltpl, 140);
-	m_SliderMgnf.SetPos(posMgn);
+	GetPrcPos(&posMgn, nullptr, m_ViewPrc, 140);
+	m_SliderViewPrc.SetPos(posMgn);
 
 	return ret;
 }
 
+
+double CDrawDlg::SetViewSpread(double in_Mlin_Spreadtpl)
+{
+	double ret = m_ViewSpread;
+	m_ViewSpread = in_Mlin_Spreadtpl;
+	if (m_ViewSpread < 0.0 || m_ViewSpread > 100.0) m_ViewSpread = 100.0;
+
+	m_SliderSpread.SetRange(0, 140);
+
+	int posMgn;
+	GetPrcPos(&posMgn, nullptr, m_ViewSpread, 140);
+	m_SliderSpread.SetPos(posMgn);
+
+	return ret;
+}
+
+
 void CDrawDlg::Set00Point(SPos &in_00, bool bRedraw)
 {
 	m_pData->DrawSet.m_00_Pos = in_00;
-	m_SliderStartX.SetPos((int)m_pData->DrawSet.m_00_Pos.X);
-	m_SliderStartY.SetPos((int)m_pData->DrawSet.m_00_Pos.Y);
 
 	if (bRedraw) RedrawMe();
 }
 
 void CDrawDlg::SetWindowPos(SPos & in_WPos, bool bRedraw)
 {
+	//if (m_pData)   !!!!!!!!!!!!!!!!!!!!test
+	{
+		m_pData->DrawSet.WindowPos = in_WPos;
 
-	SCROLLINFO si = { 0 };
-	si.cbSize = sizeof(SCROLLINFO);
-	si.fMask = SIF_POS;
+		SCROLLINFO si = { 0 };
+		si.cbSize = sizeof(SCROLLINFO);
+		si.fMask = SIF_POS;
 
-	m_WindowPos.Y = in_WPos.Y;
-	if (m_WindowPos.Y < 0)	m_WindowPos.Y = 0;
-	if (m_WindowPos.Y > m_pData->DrawSet.BMP_Size.Y)	m_WindowPos.Y = m_pData->DrawSet.BMP_Size.Y - 200;
+		m_pData->DrawSet.WindowPos.Y = in_WPos.Y;
+		if (m_pData->DrawSet.WindowPos.Y < 0)	m_pData->DrawSet.WindowPos.Y = 0;
+		if (m_pData->DrawSet.WindowPos.Y > m_pData->DrawSet.BMP_Size.Y)	m_pData->DrawSet.WindowPos.Y = m_pData->DrawSet.BMP_Size.Y - 200;
 
-	si.nPos = (int)m_WindowPos.Y;
-	SetScrollInfo(SB_VERT, &si, TRUE);
+		si.nPos = (int)m_pData->DrawSet.WindowPos.Y;
+		SetScrollInfo(SB_VERT, &si, TRUE);
 
-	m_WindowPos.X = in_WPos.X;
-	if (m_WindowPos.X < 0)	m_WindowPos.X = 0;
-	if (m_WindowPos.X > m_pData->DrawSet.BMP_Size.X)	m_WindowPos.X = m_pData->DrawSet.BMP_Size.X - 200;
+		m_pData->DrawSet.WindowPos.X = in_WPos.X;
+		if (m_pData->DrawSet.WindowPos.X < 0)	m_pData->DrawSet.WindowPos.X = 0;
+		if (m_pData->DrawSet.WindowPos.X > m_pData->DrawSet.BMP_Size.X)	m_pData->DrawSet.WindowPos.X = m_pData->DrawSet.BMP_Size.X - 200;
 
-	si.nPos = (int)m_WindowPos.X;
-	SetScrollInfo(SB_HORZ, &si, TRUE);
+		si.nPos = (int)m_pData->DrawSet.WindowPos.X;
+		SetScrollInfo(SB_HORZ, &si, TRUE);
+	}
 
-	if (bRedraw) Invalidate();
+	if (bRedraw) 	
+		::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
 }
 
 BOOL CDrawDlg::OnInitDialog()
@@ -450,20 +303,17 @@ BOOL CDrawDlg::OnInitDialog()
 	si.nMin = 0;
 	si.nMax = (int)m_pData->DrawSet.BMP_Size.X;
 	si.nPage = 200;
-	si.nPos = 0;
 	si.nTrackPos = 0;
 	SetScrollInfo(SB_HORZ, &si, TRUE);
 
 	si.nMax = (int)m_pData->DrawSet.BMP_Size.Y;
 	SetScrollInfo(SB_VERT, &si, TRUE);
 
-	SetMltpl(m_pData->DrawSet.ViewMltpl);
+	OnBnClicked_Center();
 
-	m_SliderStartX.SetRange(0, (int)m_pData->DrawSet.BMP_Size.X);
-	m_SliderStartY.SetRange(0, (int)m_pData->DrawSet.BMP_Size.Y);
-
-	m_SliderStartX.SetPos((int)m_pData->DrawSet.m_00_Pos.X);
-	m_SliderStartY.SetPos((int)m_pData->DrawSet.m_00_Pos.Y);
+	SetMltplSliderPos();
+	SetViewPrc(m_pData->DrawSet.ViewPoint.TimeInPc);
+	SetViewSpread(m_pData->DrawSet.ViewPoint.Spread);
 
 
 	return TRUE;  // return TRUE unless you set the focus to a control
@@ -473,8 +323,7 @@ BOOL CDrawDlg::OnInitDialog()
 void CDrawDlg::RedrawMe()
 {
 	m_uRedrawFlag = 1;
-	Invalidate();
-	UpdateWindow();
+	::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
 }
 
 void CDrawDlg::OnSize(UINT nType, int cx, int cy)
@@ -487,7 +336,7 @@ void CDrawDlg::OnSize(UINT nType, int cx, int cy)
 	si.nMin = 0;
 	si.nMax = (int)m_pData->DrawSet.BMP_Size.X;
 	si.nPage = cx;
-	si.nPos = (int)m_WindowPos.X;
+	si.nPos = (int)m_pData->DrawSet.WindowPos.X;
 
 	SetScrollInfo(SB_HORZ, &si, TRUE);
 
@@ -513,28 +362,30 @@ void CDrawDlg::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 		if (pScrollBar) si.nPos = 0;
 		switch (nSBCode)
 		{
-		case SB_PAGEUP:			m_WindowPos.Y -= 400; break;
-		case SB_PAGEDOWN:		m_WindowPos.Y += 400; break;
-		case SB_LINEUP:			m_WindowPos.Y -= 20; break;
-		case SB_LINEDOWN:		m_WindowPos.Y += 20; break;
-		case SB_THUMBPOSITION:	m_WindowPos.Y = nPos; break;
+		case SB_PAGEUP:			m_pData->DrawSet.WindowPos.Y -= 400; break;
+		case SB_PAGEDOWN:		m_pData->DrawSet.WindowPos.Y += 400; break;
+		case SB_LINEUP:			m_pData->DrawSet.WindowPos.Y -= 20; break;
+		case SB_LINEDOWN:		m_pData->DrawSet.WindowPos.Y += 20; break;
+		case SB_THUMBPOSITION:	m_pData->DrawSet.WindowPos.Y = nPos; break;
 		case SB_ENDSCROLL:		break;
-		case SB_TOP:			m_WindowPos.Y = 0; break;
-		case SB_BOTTOM:			m_WindowPos.Y = nPos - 200; break;
-		case SB_THUMBTRACK:		m_WindowPos.Y = nPos; break;
+		case SB_TOP:			m_pData->DrawSet.WindowPos.Y = 0; break;
+		case SB_BOTTOM:			m_pData->DrawSet.WindowPos.Y = nPos - 200; break;
+		case SB_THUMBTRACK:		m_pData->DrawSet.WindowPos.Y = nPos; break;
 		default:
-			nPos = nPos;
+			m_pData->DrawSet.WindowPos.Y = nPos;
 			break;
 		}
-		if (m_WindowPos.Y < 0)
-			m_WindowPos.Y = 0;
-		if (m_WindowPos.Y > m_pData->DrawSet.BMP_Size.Y)
-			m_WindowPos.Y = m_pData->DrawSet.BMP_Size.Y - 200;
+		if (m_pData->DrawSet.WindowPos.Y < 0)
+			m_pData->DrawSet.WindowPos.Y = 0;
+		if (m_pData->DrawSet.WindowPos.Y > m_pData->DrawSet.BMP_Size.Y)
+			m_pData->DrawSet.WindowPos.Y = m_pData->DrawSet.BMP_Size.Y - 200;
 
-		si.nPos = (int)m_WindowPos.Y;
+		si.nPos = (int)m_pData->DrawSet.WindowPos.Y;
 
 		SetScrollInfo(SB_VERT, &si, TRUE);
-		Invalidate();
+		//Invalidate();
+		::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
+
 	}
 	else if (WndId == IDC_SLIDERMGNF)
 	{
@@ -542,7 +393,7 @@ void CDrawDlg::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 		nPos = m_SliderMgnf.GetPos();
 
 		int PosValue = m_SliderMgnf.GetPos();
-		GetMgnPos(&PosValue, NULL, m_pData->DrawSet.ViewMltpl, 140);
+		GetMgnPos(&PosValue, nullptr, m_pData->DrawSet.ViewMltpl_Ext, 140);
 		if (nPos != PosValue)
 			bRedraw = true;
 		switch (nSBCode)
@@ -560,35 +411,7 @@ void CDrawDlg::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 		}
 		if (bRedraw)
 		{
-			GetMgnPos(NULL, &m_pData->DrawSet.ViewMltpl, nPos, 140);
-			RedrawMe();
-		}
-	}
-	else if (WndId == IDC_SLIDERSTARTY)
-	{
-		bool bRedraw = false;
-		nPos = m_SliderStartY.GetPos();
-		if (nPos != m_pData->DrawSet.m_00_Pos.Y)
-		{
-			bRedraw = true;
-			m_pData->DrawSet.m_00_Pos.Y = nPos;
-		}
-
-		switch (nSBCode)
-		{
-		case SB_PAGEUP:				break;
-		case SB_PAGEDOWN:			break;
-		case SB_LINEUP:				break;
-		case SB_LINEDOWN:			break;
-		case SB_THUMBPOSITION:		bRedraw = true; break;
-		case SB_ENDSCROLL:			break;
-		case SB_TOP:				break;
-		case SB_BOTTOM:				break;
-		case SB_THUMBTRACK:			bRedraw = true; 	break;
-		default:		break;
-		}
-		if (bRedraw)
-		{
+			GetMgnPos(nullptr, &m_pData->DrawSet.ViewMltpl_Ext, nPos, 140);
 			RedrawMe();
 		}
 	}
@@ -610,38 +433,70 @@ void CDrawDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 
 		switch (nSBCode)
 		{
-		case SB_PAGEUP:			m_WindowPos.X -= 400; break;
-		case SB_PAGEDOWN:		m_WindowPos.X += 400; break;
-		case SB_LINEUP:			m_WindowPos.X -= 20; break;
-		case SB_LINEDOWN:		m_WindowPos.X += 20; break;
-		case SB_THUMBPOSITION:	m_WindowPos.X = nPos; break;
+		case SB_PAGEUP:			m_pData->DrawSet.WindowPos.X -= 400; break;
+		case SB_PAGEDOWN:		m_pData->DrawSet.WindowPos.X += 400; break;
+		case SB_LINEUP:			m_pData->DrawSet.WindowPos.X -= 20; break;
+		case SB_LINEDOWN:		m_pData->DrawSet.WindowPos.X += 20; break;
+		case SB_THUMBPOSITION:	m_pData->DrawSet.WindowPos.X = nPos; break;
 		case SB_ENDSCROLL:		break;
-		case SB_TOP:			m_WindowPos.X = 0; break;
-		case SB_BOTTOM:			m_WindowPos.X = nPos - 200; break;
-		case SB_THUMBTRACK:		m_WindowPos.X = nPos; break;
+		case SB_TOP:			m_pData->DrawSet.WindowPos.X = 0; break;
+		case SB_BOTTOM:			m_pData->DrawSet.WindowPos.X = nPos - 200; break;
+		case SB_THUMBTRACK:		m_pData->DrawSet.WindowPos.X = nPos; break;
 		default:
-			nPos = nPos;
+			m_pData->DrawSet.WindowPos.X = nPos;
 			break;
 		}
-		if (m_WindowPos.X < 0)
-			m_WindowPos.X = 0;
-		if (m_WindowPos.X > m_pData->DrawSet.BMP_Size.X)
-			m_WindowPos.X = m_pData->DrawSet.BMP_Size.X - 200;
+		if (m_pData->DrawSet.WindowPos.X < 0)
+			m_pData->DrawSet.WindowPos.X = 0;
+		if (m_pData->DrawSet.WindowPos.X > m_pData->DrawSet.BMP_Size.X)
+			m_pData->DrawSet.WindowPos.X = m_pData->DrawSet.BMP_Size.X - 200;
 
-		si.nPos = (int)m_WindowPos.X;
+		si.nPos = (int)m_pData->DrawSet.WindowPos.X;
 
 		SetScrollInfo(SB_HORZ, &si, TRUE);
-		Invalidate();
+		//Invalidate();
+		::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
 	}
-	else if (WndId == IDC_SLIDERSTARTX)
+	else if (WndId == IDC_SLIDERVIEWPRC)
 	{
 		bool bRedraw = false;
-		nPos = m_SliderStartX.GetPos();
-		if (nPos != m_pData->DrawSet.m_00_Pos.X)
-		{
+		nPos = m_SliderViewPrc.GetPos();
+
+		int PosValue = m_SliderViewPrc.GetPos();
+		GetPrcPos(&PosValue, nullptr, m_ViewPrc, 140);
+		if (nPos != PosValue)
 			bRedraw = true;
-			m_pData->DrawSet.m_00_Pos.X = nPos;
+		switch (nSBCode)
+		{
+		case SB_PAGEUP:				break;
+		case SB_PAGEDOWN:			break;
+		case SB_LINEUP:				break;
+		case SB_LINEDOWN:			break;
+		case SB_THUMBPOSITION:		break;
+		case SB_ENDSCROLL:			break;
+		case SB_TOP:				break;
+		case SB_BOTTOM:				break;
+		case SB_THUMBTRACK:			bRedraw = false;	break;
+		default:		break;
 		}
+		if (bRedraw)
+		{
+			GetPrcPos(nullptr, &m_ViewPrc, nPos, 140);
+			m_pData->DrawSet.ViewPoint.TimeInPc = m_ViewPrc;
+			RedrawMe();
+		}
+	}
+	else if (WndId == IDC_SLIDERVIEWSPREAD)
+	{
+		bool bRedraw = false;
+
+
+		nPos = m_SliderSpread.GetPos();
+
+		int PosValue = m_SliderSpread.GetPos();
+		GetPrcPos(&PosValue, nullptr, m_ViewSpread, 140);
+		if (nPos != PosValue)
+			bRedraw = true;
 
 		switch (nSBCode)
 		{
@@ -649,15 +504,19 @@ void CDrawDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 		case SB_PAGEDOWN:			break;
 		case SB_LINEUP:				break;
 		case SB_LINEDOWN:			break;
-		case SB_THUMBPOSITION:		bRedraw = true; break;
+		case SB_THUMBPOSITION:		break;
 		case SB_ENDSCROLL:			break;
 		case SB_TOP:				break;
 		case SB_BOTTOM:				break;
-		case SB_THUMBTRACK:			bRedraw = true;	break;
+		case SB_THUMBTRACK:	
+			bRedraw = false;	break;
 		default:		break;
 		}
+
 		if (bRedraw)
 		{
+			GetPrcPos(nullptr, &m_ViewSpread, nPos, 140);
+			m_pData->DrawSet.ViewPoint.Spread = m_ViewSpread;
 			RedrawMe();
 		}
 	}
@@ -665,218 +524,51 @@ void CDrawDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 	//CDialogEx::OnHScroll(nSBCode, nPos, pScrollBar);
 }
 
-
-BOOL CDrawDlg::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
-{
-	// TODO: Add your specialized code here and/or call the base class
-
-	return CDialogEx::OnNotify(wParam, lParam, pResult);
-}
-
-
-void CDrawDlg::OnReleasedcaptureSlidermgnf(NMHDR* pNMHDR, LRESULT* pResult)
-{
-	// TODO: Add your control notification handler code here
-	*pResult = 0;
-}
-
-
-void CDrawDlg::OnThumbposchangingSlidermgnf(NMHDR* pNMHDR, LRESULT* pResult)
-{
-	// This feature requires Windows Vista or greater.
-	// The symbol _WIN32_WINNT must be >= 0x0600.
-	NMTRBTHUMBPOSCHANGING* pNMTPC = reinterpret_cast<NMTRBTHUMBPOSCHANGING*>(pNMHDR);
-	// TODO: Add your control notification handler code here
-	*pResult = 0;
-}
-
-
-void CDrawDlg::OnBnClickedButtonrefresh()
+void CDrawDlg::OnBnClicked_Refresh()
 {
 	RedrawMe();
 }
 
-
-
-
-
-/*
-
-	HDC hdcScreen;
-	HDC hdcWindow;
-	HDC hdcMemDC = NULL;
-	HBITMAP hbmScreen = NULL;
-	BITMAP bmpScreen;
-	DWORD dwBytesWritten = 0;
-	DWORD dwSizeofDIB = 0;
-	HANDLE hFile = NULL;
-	char* lpbitmap = NULL;
-	HANDLE hDIB = NULL;
-	DWORD dwBmpSize = 0;
-
-	// Retrieve the handle to a display device context for the client
-	// area of the window.
-	hdcScreen = GetDC(NULL);
-	hdcWindow = GetDC(hWnd);
-
-	// Create a compatible DC, which is used in a BitBlt from the window DC.
-	hdcMemDC = CreateCompatibleDC(hdcWindow);
-
-	if (!hdcMemDC)
-	{
-		MessageBox(hWnd, L"CreateCompatibleDC has failed", L"Failed", MB_OK);
-		goto done;
-	}
-
-	// Get the client area for size calculation.
-	RECT rcClient;
-	GetClientRect(hWnd, &rcClient);
-
-	// This is the best stretch mode.
-	SetStretchBltMode(hdcWindow, HALFTONE);
-
-	// The source DC is the entire screen, and the destination DC is the current window (HWND).
-
-
-
-if (!StretchBlt(hdcWindow,
-		0, 0,
-		rcClient.right, rcClient.bottom,
-		hdcScreen,
-		0, 0,
-		GetSystemMetrics(SM_CXSCREEN),
-		GetSystemMetrics(SM_CYSCREEN),
-		SRCCOPY))
-	{
-		MessageBox(hWnd, L"StretchBlt has failed", L"Failed", MB_OK);
-		goto done;
-	}
-
-	// Create a compatible bitmap from the Window DC.
-	hbmScreen = CreateCompatibleBitmap(hdcWindow, rcClient.right - rcClient.left, rcClient.bottom - rcClient.top);
-
-	if (!hbmScreen)
-	{
-		MessageBox(hWnd, L"CreateCompatibleBitmap Failed", L"Failed", MB_OK);
-		goto done;
-	}
-
-	// Select the compatible bitmap into the compatible memory DC.
-	SelectObject(hdcMemDC, hbmScreen);
-
-	// Bit block transfer into our compatible memory DC.
-	if (!BitBlt(hdcMemDC,
-		0, 0,
-		rcClient.right - rcClient.left, rcClient.bottom - rcClient.top,
-		hdcWindow,
-		0, 0,
-		SRCCOPY))
-	{
-		MessageBox(hWnd, L"BitBlt has failed", L"Failed", MB_OK);
-		goto done;
-	}
-
-	// Get the BITMAP from the HBITMAP.
-	GetObject(hbmScreen, sizeof(BITMAP), &bmpScreen);
-
-	BITMAPFILEHEADER   bmfHeader;
-	BITMAPINFOHEADER   bi;
-
-	bi.biSize = sizeof(BITMAPINFOHEADER);
-	bi.biWidth = bmpScreen.bmWidth;
-	bi.biHeight = bmpScreen.bmHeight;
-	bi.biPlanes = 1;
-	bi.biBitCount = 32;
-	bi.biCompression = BI_RGB;
-	bi.biSizeImage = 0;
-	bi.biXPelsPerMeter = 0;
-	bi.biYPelsPerMeter = 0;
-	bi.biClrUsed = 0;
-	bi.biClrImportant = 0;
-
-	dwBmpSize = ((bmpScreen.bmWidth * bi.biBitCount + 31) / 32) * 4 * bmpScreen.bmHeight;
-
-	// Starting with 32-bit Windows, GlobalAlloc and LocalAlloc are implemented as wrapper functions that
-	// call HeapAlloc using a handle to the process's default heap. Therefore, GlobalAlloc and LocalAlloc
-	// have greater overhead than HeapAlloc.
-	hDIB = GlobalAlloc(GHND, dwBmpSize);
-	lpbitmap = (char*)GlobalLock(hDIB);
-
-	// Gets the "bits" from the bitmap, and copies them into a buffer
-	// that's pointed to by lpbitmap.
-	GetDIBits(hdcWindow, hbmScreen, 0,
-		(UINT)bmpScreen.bmHeight,
-		lpbitmap,
-		(BITMAPINFO*)&bi, DIB_RGB_COLORS);
-
-	// A file is created, this is where we will save the screen capture.
-	hFile = CreateFile(L"captureqwsx.bmp",
-		GENERIC_WRITE,
-		0,
-		NULL,
-		CREATE_ALWAYS,
-		FILE_ATTRIBUTE_NORMAL, NULL);
-
-	// Add the size of the headers to the size of the bitmap to get the total file size.
-	dwSizeofDIB = dwBmpSize + sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
-
-	// Offset to where the actual bitmap bits start.
-	bmfHeader.bfOffBits = (DWORD)sizeof(BITMAPFILEHEADER) + (DWORD)sizeof(BITMAPINFOHEADER);
-
-	// Size of the file.
-	bmfHeader.bfSize = dwSizeofDIB;
-
-	// bfType must always be BM for Bitmaps.
-	bmfHeader.bfType = 0x4D42; // BM.
-
-	WriteFile(hFile, (LPSTR)&bmfHeader, sizeof(BITMAPFILEHEADER), &dwBytesWritten, NULL);
-	WriteFile(hFile, (LPSTR)&bi, sizeof(BITMAPINFOHEADER), &dwBytesWritten, NULL);
-	WriteFile(hFile, (LPSTR)lpbitmap, dwBmpSize, &dwBytesWritten, NULL);
-
-	// Unlock and Free the DIB from the heap.
-	GlobalUnlock(hDIB);
-	GlobalFree(hDIB);
-
-	// Close the handle for the file that was created.
-	CloseHandle(hFile);
-
-*/
-
-
-
-
-///void SaveBitmapTest(char* in_FileName, HDC in_hdc, HBITMAP in_hBMP, HWND hWnd);
-
-void CDrawDlg::OnBnClickedButtonrefresh2()
+int CDrawDlg::SaveImage(const char* in_FileName)
 {
+	int ret = -1;
 	if (m_pData)
 	{
+		ret = -10;
+		EnterCriticalSection(&m_pData->Group->m_cs);
 		SDrawSettings oldDrawSet = m_pData->DrawSet;
 
-		SPos minPos = { 0 };
-		SPos maxPos = { 0 };
+
 		SPos TraceSize = { 0 };
-		int BMP_Size = 1000;
+		int BMP_Size = (int)(m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y ? m_pData->DrawSet.BMP_Size.Y : m_pData->DrawSet.BMP_Size.X);
 
-		m_pData->DrawSet.BMP_Size.X = BMP_Size;
-		m_pData->DrawSet.BMP_Size.Y = BMP_Size;
+		m_pData->Group->SetViewPoint(m_pData->DrawSet.ViewPoint.TimeInPc, m_pData->DrawSet.ViewPoint.Spread, m_XYZ);
+		m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint.StartIdx, m_pData->DrawSet.ViewPoint.EndIdx);
 
-		m_pData->Group->GetMinMaxTracePos(minPos, maxPos);
+		TraceSize.SET_AS_DELTA(m_pData->DrawSet.PosMax, m_pData->DrawSet.PosMin);
+		if (TraceSize.X == 0.0 && TraceSize.Y == 0.0 && TraceSize.Z == 0.0) TraceSize.X = TraceSize.Y = TraceSize.Z = 10.0;
 
+		if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z)
+			m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
+		else
+			if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z)
+				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
+			else
+				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Z;
 
-		TraceSize.X = maxPos.X - minPos.X;
-		TraceSize.Y = maxPos.Y - minPos.Y;
+		m_pData->DrawSet.ViewMltpl *= 0.98;
 
-		if (TraceSize.X > TraceSize.Y) m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
-		else m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
+		SPos delta00 = { 0 };
 
-		m_pData->DrawSet.ViewMltpl *= 0.95;
+		if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
+			delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
+		else
+			delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
 
-		m_pData->DrawSet.PosMax = maxPos;
-		m_pData->DrawSet.PosMin = minPos;
+		m_pData->DrawSet.ViewMltpl *= m_pData->DrawSet.ViewMltpl_Ext;
 
-		m_pData->DrawSet.m_00_Pos.X = (BMP_Size - TraceSize.X * m_pData->DrawSet.ViewMltpl) / 2.0 - minPos.X * m_pData->DrawSet.ViewMltpl;
-		m_pData->DrawSet.m_00_Pos.Y = (BMP_Size - TraceSize.Y * m_pData->DrawSet.ViewMltpl) / 2.0 -minPos.Y * m_pData->DrawSet.ViewMltpl;
+		m_pData->DrawSet.m_00_Pos.X += (m_pData->DrawSet.BMP_Size.X - (m_pData->DrawSet.PosMax.X - m_pData->DrawSet.PosMin.X) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.X * m_pData->DrawSet.ViewMltpl;
+		m_pData->DrawSet.m_00_Pos.Y += (m_pData->DrawSet.BMP_Size.Y - (m_pData->DrawSet.PosMax.Y - m_pData->DrawSet.PosMin.Y) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.Y * m_pData->DrawSet.ViewMltpl;
 
 		CPaintDC dc(this);
 		HBITMAP hBitmap;       // Handle to the old bitmap
@@ -892,21 +584,134 @@ void CDrawDlg::OnBnClickedButtonrefresh2()
 			// Select the new bitmap object into the memory device context. 
 			hOldBitmap = (HBITMAP)DCMem.SelectObject(hBitmap);
 
-			PaintTraceToCDC(&DCMem, m_pData, SP_DRAW_XY);
+			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | SP_DRAW_CLEARBKG | SP_DRAW_TEXT | SP_DRAW_GROUPINFO, delta00);
 
-			// Select the old bitmap back into the device context.
 
-			//SaveBitmapTest("C:\\SParticle\\test.bmp", DCMem, hBitmap, m_hWnd);
-			SaveBitmap("C:\\SParticle\\test.bmp", DCMem, hBitmap);
+			ret = SaveBitmap(in_FileName, DCMem, hBitmap);
 
 			DCMem.SelectObject(hOldBitmap);
 			DeleteObject(hBitmap);
-			hBitmap = NULL;
+			hBitmap = nullptr;
 		}
 
 		m_pData->DrawSet = oldDrawSet;
 
+		LeaveCriticalSection(&m_pData->Group->m_cs);
 	}
 
+	return ret;
+}
 
+
+void CDrawDlg::OnBnClicked_Save()
+{
+	char fileMane[500];
+	sprintf_s(fileMane, "BMP\\CALC_NP%d_C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_PT%g_Thr%d_%I64d.bmp",
+		m_pData->Group->GetCount(), m_pData->ClassicType, m_pData->AdditiveType,
+		m_pData->WindType, m_pData->DensityCalcType, m_pData->AccCalcType, m_pData->DensityDerivLevel,
+		m_pData->ParentSpaceThickness, m_pData->Group->m_ThreadsCur, GetTickCount64());
+}
+
+void CDrawDlg::OnBnClicked_UpLeft()
+{
+	SCROLLINFO si = { 0 };
+	si.cbSize = sizeof(SCROLLINFO);
+	si.fMask = SIF_POS;
+
+
+	m_pData->DrawSet.WindowPos.X = 0.0; 
+	si.nPos = 0;
+	SetScrollInfo(SB_HORZ, &si, TRUE);
+
+	m_pData->DrawSet.WindowPos.Y = 0.0;
+	si.nPos = 0;
+	SetScrollInfo(SB_VERT, &si, TRUE);
+
+	::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
+}
+
+void CDrawDlg::OnBnClicked_Center()
+{
+	RECT re; 
+	GetClientRect(&re);
+
+	SCROLLINFO si = { 0 };
+	si.cbSize = sizeof(SCROLLINFO);
+	si.fMask = SIF_POS;
+
+	m_pData->DrawSet.WindowPos.X =  (((int)m_pData->DrawSet.BMP_Size.X) >> 1) - re.right / 2;
+	si.nPos = (int)m_pData->DrawSet.WindowPos.X;
+
+	SetScrollInfo(SB_HORZ, &si, TRUE);
+
+	m_pData->DrawSet.WindowPos.Y = (((int)m_pData->DrawSet.BMP_Size.Y) >> 1) - re.bottom / 2;
+	si.nPos = (int)m_pData->DrawSet.WindowPos.Y;
+	SetScrollInfo(SB_VERT, &si, TRUE);
+
+	::RedrawWindow(m_hWnd, nullptr, nullptr, RDW_NOERASE | RDW_UPDATENOW | RDW_INVALIDATE);
+}
+
+void CDrawDlg::OnBnClickedButtonXyz()
+{
+	int Prevm_XYZ = m_XYZ;
+
+	m_XYZ &= ~SP_DRAW_XYZ;
+
+	if ((Prevm_XYZ & SP_DRAW_XYZ)== SP_DRAW_XY)
+		m_XYZ |= SP_DRAW_XYZ;
+	else
+		m_XYZ |= SP_DRAW_XY;
+
+	m_uRedrawFlag = 1;
+	OnBnClicked_Center();
+}
+
+
+void CDrawDlg::OnBnClickedButtonMse()
+{
+	int PrevValue = (m_XYZ & SP_DRAW_PART_ALL);
+
+	m_XYZ &= ~SP_DRAW_PART_ALL;
+	 
+	if (PrevValue == SP_DRAW_PART_MAIN) m_XYZ |= SP_DRAW_PART_MS;
+	else 
+		if (PrevValue == SP_DRAW_PART_MS) m_XYZ |= SP_DRAW_PART_ALL;
+		else
+			if (PrevValue == SP_DRAW_PART_ALL) m_XYZ |= SP_DRAW_PART_ETERNAL;
+			else
+				if (PrevValue == SP_DRAW_PART_ETERNAL) m_XYZ |= SP_DRAW_PART_MAIN;
+
+	m_uRedrawFlag = 1;
+	OnBnClicked_Center();
+}
+
+
+void CDrawDlg::OnBnClickedButtoncmd()
+{
+	if (m_pData && m_pData->Group)
+	{
+		char* tmps = new char[SD_PARAMSLEN];
+
+		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDITCMD), tmps, SD_PARAMSLEN);
+		m_pData->Group->Cmd_Add(tmps);
+		m_pData->Group->Cmd_Add("REDRAW");
+		delete [] tmps;
+	}
+}
+
+void CDrawDlg::OnBnClickedButtonGroup()
+{
+
+	if (m_pData && m_pData->Group)
+	{
+		char* tmps = new char[SD_PARAMSLEN];
+
+		m_pData->DrawSet.ShowGroupArrows  = (m_pData->DrawSet.ShowGroupArrows & 0xFFFFFFFC) | ((m_pData->DrawSet.ShowGroupArrows & 0x3) + 1 );
+
+		sprintf_s(tmps, SD_PARAMSLEN, "SET TRACE_GROUP_ARR = %d", m_pData->DrawSet.ShowGroupArrows);
+		m_pData->Group->Cmd_Add(tmps);
+		m_pData->Group->Cmd_Add("REDRAW");
+
+		delete[] tmps;
+	}
 }

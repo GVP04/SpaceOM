@@ -1,4 +1,4 @@
-
+﻿
 // SpaceOMDlg.cpp : implementation file
 //
 
@@ -17,7 +17,6 @@
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
-
 
 // CAboutDlg dialog used for App About
 
@@ -63,29 +62,12 @@ CSpaceOMDlg::CSpaceOMDlg(CWnd* pParent /*=nullptr*/)
 {
 	m_hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 
-	m_Calc_1 = { 0 };
-	m_Calc_1.maxRelativeSpeed = 1.0;
-	m_Calc_1.maxAbsSpeed = 1.0;
-	m_Calc_1.CalcParams = new char [SD_PARAMSLEN];
-	m_Calc_1.DrawSet.iShowFlags = SP_SHOWFLAG_TEXT| SP_SHOWFLAG_TRACE | SP_SHOWFLAG_CLEARBKG;
+	m_Calc_1.CalcParams = new char [SD_PARAMSLEN + 100];
+	*m_Calc_1.CalcParams = 0;
 
-	
-	m_Calc_1.DrawSet.ShowItems = 0xFFFFFFFF;
-	m_Calc_1.DrawSet.ShowLinksTo = 0xFFFFFFFF;
-	m_Calc_1.DrawSet.ShowLinksFrom = 0x00000001;
-	m_Calc_1.DrawSet.nLinks = 40;
-	m_Calc_1.DrawSet.ViewMltpl = 1000.0;
-	m_Calc_1.DrawSet.m_00_Pos.X = 500;
-	m_Calc_1.DrawSet.m_00_Pos.Y = 500;
-	m_Calc_1.DrawSet.m_00_Pos.Z = 500;
-	m_Calc_1.DrawSet.BMP_Size.X = 5000;
-	m_Calc_1.DrawSet.BMP_Size.Y = 5000;
-	m_Calc_1.DrawSet.BMP_Size.Z = 5000;
-	
 	m_Calc_1.Group = new CSP_Group;
 	m_Calc_1.Group->m_pCalc = &m_Calc_1;
-
-	ZeroMemory(m_Calc_FIND, sizeof(SP_Calc) * M_NCALCFIND);
+	m_Calc_1.Group->m_pCalcFind = &m_CalcFind_1;
 }
 
 CSpaceOMDlg::~CSpaceOMDlg()
@@ -102,12 +84,13 @@ BEGIN_MESSAGE_MAP(CSpaceOMDlg, CDialogEx)
 	ON_WM_SYSCOMMAND()
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
-	ON_BN_CLICKED(IDC_BUTTON1, &CSpaceOMDlg::OnBnClickedButton1)
-	ON_BN_CLICKED(IDC_BUTTONSTOPCALC, &CSpaceOMDlg::OnBnClickedButtonstopcalc)
-	ON_BN_CLICKED(IDC_BUTTONSHOWTRACE, &CSpaceOMDlg::OnBnClickedButtonshowtrace)
 	ON_WM_TIMER()
-	ON_BN_CLICKED(IDC_BUTTONSHOWTRACE2, &CSpaceOMDlg::OnBnClickedButtonshowtrace2)
-	ON_BN_CLICKED(IDC_BUTTON2, &CSpaceOMDlg::OnBnClickedButton2)
+
+	ON_BN_CLICKED(IDC_BUTTON_STOPCALC, &CSpaceOMDlg::OnBnClicked_StopCalc)
+	ON_BN_CLICKED(IDC_BUTTON_SHOWTRACE, &CSpaceOMDlg::OnBnClicked_ShowTrace)
+	ON_BN_CLICKED(IDC_BUTTON_REFRESHTRACE, &CSpaceOMDlg::OnBnClicked_RefreshTrace)
+	ON_BN_CLICKED(IDC_BUTTON_STARTFIND, &CSpaceOMDlg::OnBnClicked_StartFind)
+	ON_BN_CLICKED(IDC_BUTTON_CALCSIMPLE, &CSpaceOMDlg::OnBnClicked_CalcSimple)
 END_MESSAGE_MAP()
 
 
@@ -144,7 +127,10 @@ BOOL CSpaceOMDlg::OnInitDialog()
 
 	// TODO: Add extra initialization here
 
-	SetTimer(1, 1000, NULL);
+	LoadSetting();
+	::SetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_1.CalcParams);
+
+	SetTimer(1, 1000, nullptr);
 
 	return TRUE;  // return TRUE  unless you set the focus to a control
 }
@@ -199,127 +185,86 @@ HCURSOR CSpaceOMDlg::OnQueryDragIcon()
 }
 
 
-void CSpaceOMDlg::OnBnClickedButtonshowtrace()
+void CSpaceOMDlg::OnBnClicked_ShowTrace()
 {
-	if (m_Calc_1.DlgTrace == NULL)
+	if (m_Calc_1.DlgTrace == nullptr)
 	{
 		m_Calc_1.DlgTrace = new CDrawDlg(&m_Calc_1);
 		m_Calc_1.DlgTrace->Create(IDD_DIALOGDRAW, GetDesktopWindow());
 	}
 	m_Calc_1.DlgTrace->m_pData = &m_Calc_1;
-	OnBnClickedButtonshowtrace2();
+	OnBnClicked_RefreshTrace();
 }
 
-void CSpaceOMDlg::OnBnClickedButton1()
+void CSpaceOMDlg::OnBnClicked_CalcSimple()
 {
-	if (!(m_Calc_1.State & M_STATE_FULL))
+	if (!m_Calc_1.Group)
 	{
-		if (!m_Calc_1.Group) m_Calc_1.Group = new CSP_Group;
+		m_Calc_1.Group = new CSP_Group;
 		m_Calc_1.Group->m_pCalc = &m_Calc_1;
+		m_Calc_1.Group->m_pCalcFind = &m_CalcFind_1;
+	}
 
-		m_Calc_1.State = M_STATE_ON;
+
+	if (!(m_Calc_1.Group->GetCalcState() & M_STATE_CALC))
+	{
 		*m_Calc_1.CalcParams = 0;
 		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_1.CalcParams, SD_PARAMSLEN);
-		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON1), 0);
-		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTONSTOPCALC), 1);
+		SaveSettings(m_Calc_1.CalcParams);
 
-		OnBnClickedButtonshowtrace();
+		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON_CALCSIMPLE), 0);
+		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON_STOPCALC), 1);
+
+		OnBnClicked_ShowTrace();
 
 		AfxBeginThread(DoCalc_1, (LPVOID)&m_Calc_1);
-
 	}
 }
 
-void CSpaceOMDlg::OnBnClickedButtonstopcalc()
+void CSpaceOMDlg::OnBnClicked_StopCalc()
 {
-	if ((m_Calc_1.State & M_STATE_ON) == M_STATE_ON)
+	if (!m_Calc_1.Group)
 	{
-		m_Calc_1.State ^= M_STATE_ON;
-		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON1), 1);
-		::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTONSTOPCALC), 0);
+		m_Calc_1.Group = new CSP_Group;
+		m_Calc_1.Group->m_pCalc = &m_Calc_1;
+		m_Calc_1.Group->m_pCalcFind = &m_CalcFind_1;
 	}
-}
 
-void ReadCalcParam(char* in_Src, char* in_Mask, SPos& data, double defValue)
-{
-	char* pos = in_Src;
-	int lenMask = (int)strlen(in_Mask);
-	data.X = defValue;
-	data.Y = defValue;
-	data.Z = defValue;
-
-	while ((pos = strstr(pos, in_Mask)))
+	if ((m_Calc_1.Group->GetCalcState() & M_STATE_CALC) == M_STATE_CALC)
 	{
-		pos++;
-		char* posEQ = strstr(pos, "=");
-		if (posEQ++)
-		{
-			if (pos[lenMask] == 'X') data.X = atof(posEQ);
-			else	if (pos[lenMask] == 'Y') data.Y = atof(posEQ);
-			else	if (pos[lenMask] == 'Z') data.Z = atof(posEQ);
-		}
-	}
-}
-
-
-void ReadCalcParam(char* in_Src, char* in_Mask, int& data, int defValue)
-{
-	char* pos = in_Src;
-	int lenMask = (int)strlen(in_Mask);
-	data = defValue;
-
-	if ((pos = strstr(pos, in_Mask)))
-	{
-		pos++;
-		char* posEQ = strstr(pos, "=");
-		if (posEQ++)
-			data = atoi(posEQ);
-	}
-}
-
-void ReadCalcParam(char* in_Src, char* in_Mask, double& data, double defValue)
-{
-	char* pos = in_Src;
-	int lenMask = (int)strlen(in_Mask);
-	data = defValue;
-
-	if ((pos = strstr(pos, in_Mask)))
-	{
-		pos++;
-		char* posEQ = strstr(pos, "=");
-		if (posEQ++)
-			data = atof(posEQ);
+		m_Calc_1.Group->SetCalcState(M_STATE_BREAK);
+		m_Calc_1.Group->ClearCalcState(M_STATE_CALC);
 	}
 }
 
 void CSpaceOMDlg::DeleteAll()
 {
 	if (m_Calc_1.DlgTrace) delete m_Calc_1.DlgTrace;
-	m_Calc_1.DlgTrace = NULL;
+	m_Calc_1.DlgTrace = nullptr;
 
 	if (m_Calc_1.Group) delete m_Calc_1.Group;
-	m_Calc_1.Group = NULL;
+	m_Calc_1.Group = nullptr;
 
 	if (m_Calc_1.CalcParams) delete[] m_Calc_1.CalcParams;
-	m_Calc_1.CalcParams = NULL;
+	m_Calc_1.CalcParams = nullptr;
 
 
 	for (int i = 0; i < M_NCALCFIND; i++)
 	{
 		if (m_Calc_FIND[i].curCalc.DlgTrace) delete m_Calc_FIND[i].curCalc.DlgTrace;
-		m_Calc_FIND[i].curCalc.DlgTrace = NULL;
+		m_Calc_FIND[i].curCalc.DlgTrace = nullptr;
 
 		if (m_Calc_FIND[i].DlgFind) delete m_Calc_FIND[i].DlgFind;
-		m_Calc_FIND[i].DlgFind = NULL;
+		m_Calc_FIND[i].DlgFind = nullptr;
 
 		if (m_Calc_FIND[i].curCalc.Group) delete m_Calc_FIND[i].curCalc.Group;
-		m_Calc_FIND[i].curCalc.Group = NULL;
+		m_Calc_FIND[i].curCalc.Group = nullptr;
 
 		if (m_Calc_FIND[i].curCalc.CalcParams) delete m_Calc_FIND[i].curCalc.CalcParams;
-		m_Calc_FIND[i].curCalc.CalcParams = NULL;
+		m_Calc_FIND[i].curCalc.CalcParams = nullptr;
 
 		if (m_Calc_FIND[i].FindParams) delete m_Calc_FIND[i].FindParams;
-		m_Calc_FIND[i].FindParams = NULL;
+		m_Calc_FIND[i].FindParams = nullptr;
 	}
 }
 
@@ -332,35 +277,47 @@ BOOL CSpaceOMDlg::DestroyWindow()
 	return CDialogEx::DestroyWindow();
 }
 
-
 void CSpaceOMDlg::OnTimer(UINT_PTR nIDEvent)
 {
 	switch (nIDEvent)
 	{
 	case 1:
+		KillTimer(nIDEvent);
 		EnterCriticalSection(&m_Calc_1.Group->m_cs);
-
-		m_Calc_1.refresh.Cntr++;
-		if ((m_Calc_1.State & M_STATE_CHANGED) || ((m_Calc_1.State & M_STATE_ON) == M_STATE_ON && m_Calc_1.refresh.Delta > 0 && (m_Calc_1.refresh.Cntr % m_Calc_1.refresh.Delta) == 0))
+		if (m_Calc_1.Group->CheckMe())
 		{
-			m_Calc_1.State &= (0xFFFFFFFF ^ M_STATE_CHANGED);
-			::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTONSTOPCALC), (m_Calc_1.State & M_STATE_CALC));
-			::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON1), !(m_Calc_1.State & M_STATE_CALC));
-			*m_Calc_1.CalcParams = 0;
-			::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_1.CalcParams, SD_PARAMSLEN);
+			m_Calc_1.ShotRefresh.Cntr++;
+			m_Calc_1.refresh.Cntr++;
 
-			ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWITEMS", m_Calc_1.DrawSet.ShowItems, 0xFFFFF);
-			ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWLINKSFROM", m_Calc_1.DrawSet.ShowLinksFrom, 1);
-			ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWLINKSTO", m_Calc_1.DrawSet.ShowLinksTo, 0xFFFFF);
-			ReadCalcParam(m_Calc_1.CalcParams, "TRACE_LINKS", m_Calc_1.DrawSet.nLinks, 20);
-			ReadCalcParam(m_Calc_1.CalcParams, "TRACE_REFRESH", m_Calc_1.refresh.Delta, 5);
-			ReadCalcParam(m_Calc_1.CalcParams, "TIMESTEP", m_Calc_1.Time.BaseStep, 0.001);
-			ReadCalcParam(m_Calc_1.CalcParams, "MAXNSTEPS", m_Calc_1.Group->m_maxCountLimit, 5000000);
+			if ((m_Calc_1.Group->GetCalcState() & M_STATE_CHANGED) ||
+				((m_Calc_1.Group->GetCalcState() & M_STATE_CALC) == M_STATE_CALC
+					&& !(m_Calc_1.Group->GetCalcState() & M_STATE_BREAK)
+					&& m_Calc_1.refresh.Delta > 0 && (m_Calc_1.refresh.Cntr % m_Calc_1.refresh.Delta) == 0))
+			{
+				m_Calc_1.Group->ClearCalcState(M_STATE_CHANGED);
+				::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON_STOPCALC), (m_Calc_1.Group->GetCalcState() & M_STATE_CALC));
+				::EnableWindow(::GetDlgItem(m_hWnd, IDC_BUTTON_CALCSIMPLE), !(m_Calc_1.Group->GetCalcState() & M_STATE_CALC));
+				*m_Calc_1.CalcParams = 0;
+				::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_1.CalcParams, SD_PARAMSLEN);
+				SaveSettings(m_Calc_1.CalcParams);
 
-			m_Calc_1.DlgTrace->ShowWindow(SW_SHOW);
-			m_Calc_1.DlgTrace->RedrawMe();
+				m_Calc_1.DlgTrace->ShowWindow(SW_SHOW);
+				m_Calc_1.DlgTrace->RedrawMe();
+			}
+
+			if (((m_Calc_1.Group->GetCalcState() & M_STATE_CALC) == M_STATE_CALC
+				&& !(m_Calc_1.Group->GetCalcState() & M_STATE_BREAK)
+				&& m_Calc_1.ShotRefresh.Delta > 0 && (m_Calc_1.ShotRefresh.Cntr % m_Calc_1.ShotRefresh.Delta) == 0) && IsDlgButtonChecked(IDC_CHECKVIDEO))
+			{
+				char fileMane[500];
+
+				sprintf_s(fileMane, "BMP\\VIDEO_SRC\\VSRC_%08X_%09d.bmp", m_Calc_1.Time.GetStartTime(), m_Calc_1.ShotRefresh.Cntr);
+				m_Calc_1.DlgTrace->SaveImage(fileMane);
+			}
 		}
 		LeaveCriticalSection(&m_Calc_1.Group->m_cs);
+		SetTimer(nIDEvent, 100, nullptr);
+
 		break;
 	default:
 		break;
@@ -369,7 +326,32 @@ void CSpaceOMDlg::OnTimer(UINT_PTR nIDEvent)
 	CDialogEx::OnTimer(nIDEvent);
 }
 
-void CSpaceOMDlg::OnBnClickedButtonshowtrace2()
+void CSpaceOMDlg::LoadSetting()
+{
+	FILE* ptrFile = nullptr;
+
+	if (!fopen_s(&ptrFile, "LAST_SETTINGS.txt", "rt"))
+	{
+		*m_Calc_1.CalcParams = 0;
+		size_t nRead = fread(m_Calc_1.CalcParams, 1, SD_PARAMSLEN - 100, ptrFile);
+		if (nRead >= 0) m_Calc_1.CalcParams[nRead] = 0;
+		fclose(ptrFile);
+	}
+}
+
+void CSpaceOMDlg::SaveSettings(char* inStr)
+{
+	FILE* ptrFile = nullptr;
+
+	if (!fopen_s(&ptrFile, "LAST_SETTINGS.txt", "wt"))
+	{
+		fputs(inStr, ptrFile);
+		fclose(ptrFile);
+	}
+}
+
+
+void CSpaceOMDlg::OnBnClicked_RefreshTrace()
 {
 
 	if (m_Calc_1.DlgTrace)
@@ -377,26 +359,9 @@ void CSpaceOMDlg::OnBnClickedButtonshowtrace2()
 		EnterCriticalSection(&m_Calc_1.Group->m_cs);
 		*m_Calc_1.CalcParams = 0;
 		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_1.CalcParams, SD_PARAMSLEN);
+		SaveSettings(m_Calc_1.CalcParams);
 
-		SPos tmpSPos = { 0 };
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_00_POS", tmpSPos, 0.0);
-		m_Calc_1.DlgTrace->Set00Point(tmpSPos);
-
-		tmpSPos = { 0 };
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_WPOS", tmpSPos, 0.0);
-		m_Calc_1.DlgTrace->SetWindowPos(tmpSPos);
-
-		double tmpDbl = 10.0;
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_MAGN", tmpDbl, 5.0);
-		m_Calc_1.DlgTrace->SetMltpl(tmpDbl);
-
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWITEMS", m_Calc_1.DrawSet.ShowItems, 0xFFFFF);
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWLINKSFROM", m_Calc_1.DrawSet.ShowLinksFrom, 1);
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_SHOWLINKSTO", m_Calc_1.DrawSet.ShowLinksTo, 0xFFFFF);
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_LINKS", m_Calc_1.DrawSet.nLinks, 20);
-		ReadCalcParam(m_Calc_1.CalcParams, "TRACE_REFRESH", m_Calc_1.refresh.Delta, 5);
-		ReadCalcParam(m_Calc_1.CalcParams, "TIMESTEP", m_Calc_1.Time.BaseStep, 0.001);
-		ReadCalcParam(m_Calc_1.CalcParams, "MAXNSTEPS", m_Calc_1.Group->m_maxCountLimit, 5000000);
+		m_Calc_1.Group->ReadSettingsGroup(m_Calc_1.CalcParams, /*SGROUP_STEP |*/ SGROUP_TRACE, READPARAMS_NOT_USE_DEFS);
 
 		LeaveCriticalSection(&m_Calc_1.Group->m_cs);
 
@@ -405,67 +370,61 @@ void CSpaceOMDlg::OnBnClickedButtonshowtrace2()
 	}
 }
 
-void CSpaceOMDlg::OnBnClickedButton2()
+void CSpaceOMDlg::OnBnClicked_StartFind()
 {
 	int i;
 
 	for (i = 0; i < M_NCALCFIND && m_Calc_FIND[i].curCalc.Group; i++)
 	{
-		if (!m_Calc_FIND[i].FindState)
+		if (!(m_Calc_FIND[i].curCalc.Group->GetCalcState() & M_STATE_CALC))
 		{
 			if (m_Calc_FIND[i].FindParams) delete[] m_Calc_FIND[i].FindParams;
-			m_Calc_FIND[i].FindParams = NULL;
+			m_Calc_FIND[i].FindParams = nullptr;
 
 			if (m_Calc_FIND[i].curCalc.CalcParams) delete[] m_Calc_FIND[i].curCalc.CalcParams;
-			m_Calc_FIND[i].curCalc.CalcParams = NULL;
-
-			if (m_Calc_FIND[i].curCalc.Group) delete m_Calc_FIND[i].curCalc.Group;
-			m_Calc_FIND[i].curCalc.Group = NULL;
+			m_Calc_FIND[i].curCalc.CalcParams = nullptr;
 
 			if (m_Calc_FIND[i].DlgFind) delete m_Calc_FIND[i].DlgFind;
-			m_Calc_FIND[i].DlgFind = NULL;
+			m_Calc_FIND[i].DlgFind = nullptr;
 
 			if (m_Calc_FIND[i].curCalc.DlgTrace) delete m_Calc_FIND[i].curCalc.DlgTrace;
-			m_Calc_FIND[i].curCalc.DlgTrace = NULL;
+			m_Calc_FIND[i].curCalc.DlgTrace = nullptr;
 
-			m_Calc_FIND[i].curCalc.Stat = { 0 };
+			if (m_Calc_FIND[i].curCalc.Group) delete m_Calc_FIND[i].curCalc.Group;
+			m_Calc_FIND[i].curCalc.Group = nullptr;
+
+			m_Calc_FIND[i].curCalc.Stat.CLEAR();
+			i--;
 		}
 	}
 
 	if ( i < M_NCALCFIND)
 	{
-		m_Calc_FIND[i].FindParams = new char[SD_PARAMSLEN];
+		m_Calc_FIND[i].FindParams = new char[SD_PARAMSLEN + 100];
 		*m_Calc_FIND[i].FindParams = 0;
 		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_FIND[i].FindParams, SD_PARAMSLEN);
+		SaveSettings(m_Calc_FIND[i].FindParams);
 
-		m_Calc_FIND[i].curCalc.CalcParams = new char[SD_PARAMSLEN];
+		m_Calc_FIND[i].curCalc.CalcParams = new char[SD_PARAMSLEN + 100];
 		*m_Calc_FIND[i].curCalc.CalcParams = 0;
 		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDIT1), m_Calc_FIND[i].curCalc.CalcParams, SD_PARAMSLEN);
 
 		m_Calc_FIND[i].curCalc.Group = new CSP_Group;
-		m_Calc_FIND[i].curCalc.Group->m_pCalcFind = &m_Calc_FIND[i];
 		m_Calc_FIND[i].curCalc.Group->m_pCalc = &m_Calc_FIND[i].curCalc;
+		m_Calc_FIND[i].curCalc.Group->m_pCalcFind = &m_Calc_FIND[i];
 
-		ReadCalcParam(m_Calc_FIND[i].curCalc.CalcParams, "TRACE_SHOWITEMS", m_Calc_FIND[i].curCalc.DrawSet.ShowItems, 0xFFFFF);
-		ReadCalcParam(m_Calc_FIND[i].curCalc.CalcParams, "TRACE_SHOWLINKSFROM", m_Calc_FIND[i].curCalc.DrawSet.ShowLinksFrom, 1);
-		ReadCalcParam(m_Calc_FIND[i].curCalc.CalcParams, "TRACE_SHOWLINKSTO", m_Calc_FIND[i].curCalc.DrawSet.ShowLinksTo, 0xFFFFF);
-		ReadCalcParam(m_Calc_FIND[i].curCalc.CalcParams, "TRACE_LINKS", m_Calc_FIND[i].curCalc.DrawSet.nLinks, 20);
+		m_Calc_FIND[i].curCalc.Group->ReadSettingsGroup(m_Calc_FIND[i].curCalc.CalcParams, SGROUP_TRACE, READPARAMS_NOT_USE_DEFS);
 
-		m_Calc_FIND[i].curCalc.DrawSet.iShowFlags |= SP_SHOWFLAG_TEXT | SP_SHOWFLAG_TRACE | SP_SHOWFLAG_CLEARBKG;
+		m_Calc_FIND[i].curCalc.DrawSet.iShowFlags |= SP_DRAW_TEXT | SP_DRAW_CLEARBKG | SP_DRAW_GROUPINFO;
 
-		if (m_Calc_FIND[i].DlgFind == NULL)
+		if (m_Calc_FIND[i].DlgFind == nullptr)
 		{
 			m_Calc_FIND[i].DlgFind = new CFindDlg;
 			m_Calc_FIND[i].DlgFind->Create(IDD_DIALOGFINDSP, GetDesktopWindow());
 		}
 		m_Calc_FIND[i].DlgFind->m_pData = &m_Calc_FIND[i];
-
-		m_Calc_FIND[i].FindState = M_STATE_ON;
-
-
 		m_Calc_FIND[i].DlgFind->ShowWindow(SW_SHOW);
 
 		AfxBeginThread(DoCalc_Find, (LPVOID)&m_Calc_FIND[i]);
 	}
 }
-

@@ -1,4 +1,4 @@
-#pragma once
+п»ї#pragma once
 #include "afxdialogex.h"
 #include "CSpParticle.h"
 
@@ -15,6 +15,7 @@ public:
 	SP_CalcFind* m_pData;
 
 	int m_uRedrawFlag;
+	int m_XYZ;
 
 
 
@@ -25,8 +26,9 @@ public:
 
 private:
 	HBITMAP m_hDCBitmap;
-	SPos m_BMP_Size;  //размер картинки
+	SPos m_BMP_Size;  //СЂР°Р·РјРµСЂ РєР°СЂС‚РёРЅРєРё
 	void PaintToCDC(CDC* DCMem);
+	int m_LiveCntr;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
@@ -38,9 +40,12 @@ public:
 	afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	virtual BOOL OnInitDialog();
-	afx_msg void OnBnClickedButtonshowtrace();
-	afx_msg void OnBnClickedButtonshowtrace2();
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
 	afx_msg void OnBnClickedCancel();
-	afx_msg void OnBnClickedButtonshowtrace3();
+	afx_msg void OnBnClicked_Refresh();
+	afx_msg void OnBnClicked_Save();
+	afx_msg void OnBnClicked_Next();
+	afx_msg void OnBnClicked_NextAndReport();
+	afx_msg void OnBnClickedButtonRefreshlive();
+	afx_msg void OnBnClickedButtonMse();
 };

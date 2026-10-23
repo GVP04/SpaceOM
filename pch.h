@@ -1,4 +1,4 @@
-// pch.h: This is a precompiled header file.
+﻿// pch.h: This is a precompiled header file.
 // Files listed below are compiled only once, improving build performance for future builds.
 // This also affects IntelliSense performance, including code completion and many code browsing features.
 // However, files listed here are ALL re-compiled if any one of them is updated between builds.
@@ -11,15 +11,12 @@
 #include "framework.h"
 #include "CSpParticle.h"
 
-
-UINT DoCalc_Find(LPVOID pParam);
-UINT DoCalc_1(LPVOID pParam);
-void ReadCalcParam(char* in_Src, char* in_Mask, SPos& data, double defValue);
-void ReadCalcParam(char* in_Src, char* in_Mask, int& data, int defValue);
-void ReadCalcParam(char* in_Src, char* in_Mask, double& data, double defValue);
-void SaveBitmap(char* in_FileName, HDC in_hdc, HBITMAP in_hBMP);
-void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags);
-void SaveBitmap(char* in_FileName, HDC in_hdc, HBITMAP in_hBMP);
+extern HPEN PenGrSpeed;
+extern HPEN PenGrAcc;
+extern HPEN PenDGrSpeed;
+extern HPEN PenDGrAcc;
+extern HPEN PenGrTrace;
+extern HPEN PenDGrTrace;
 
 #endif //PCH_H
 

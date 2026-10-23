@@ -1,11 +1,12 @@
-
-// SpaceOMDlg.h : header file
+﻿// SpaceOMDlg.h : header file
 //
-
 #pragma once
 #include "CSP_Group.h"
 
 #define M_NCALCFIND		5
+
+UINT DoCalc_Find(LPVOID pParam);
+UINT DoCalc_1(LPVOID pParam);
 
 
 // CSpaceOMDlg dialog
@@ -15,6 +16,8 @@ class CSpaceOMDlg : public CDialogEx
 public:
 	CSpaceOMDlg(CWnd* pParent = nullptr);	// standard constructor
 	~CSpaceOMDlg();	// standard constructor
+	void LoadSetting();
+	void SaveSettings(char *inStr);
 
 // Dialog Data
 #ifdef AFX_DESIGN_TIME
@@ -37,15 +40,16 @@ protected:
 	afx_msg HCURSOR OnQueryDragIcon();
 	DECLARE_MESSAGE_MAP()
 public:
-	afx_msg void OnBnClickedButton1();
-
 	SP_Calc m_Calc_1;
+	SP_CalcFind m_CalcFind_1;
+
 	SP_CalcFind m_Calc_FIND[M_NCALCFIND];
 
-	afx_msg void OnBnClickedButtonstopcalc();
-	afx_msg void OnBnClickedButtonshowtrace();
 	virtual BOOL DestroyWindow();
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	afx_msg void OnBnClickedButtonshowtrace2();
-	afx_msg void OnBnClickedButton2();
+	afx_msg void OnBnClicked_RefreshTrace();
+	afx_msg void OnBnClicked_ShowTrace();
+	afx_msg void OnBnClicked_StartFind();
+	afx_msg void OnBnClicked_CalcSimple();
+	afx_msg void OnBnClicked_StopCalc();
 };
