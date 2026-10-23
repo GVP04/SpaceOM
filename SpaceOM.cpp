@@ -57,8 +57,8 @@ CSpaceOMApp::CSpaceOMApp()
 	// Place all significant initialization in InitInstance
 
 
-    _mkdir("C:\\SParticle");
-	ASSERT(_chdir("C:\\SParticle") == 0);
+    _mkdir("D:\\SParticle");
+	_chdir("D:\\SParticle");
     _mkdir("BMP");
     _mkdir("BMP\\VIDEO_SRC");
 
@@ -79,7 +79,7 @@ CSpaceOMApp::CSpaceOMApp()
     //PlaneNormal.SET_AS_DELTA(Point_A, Point_Middle_AB);
     //SPos pojPoint;
     //pojPoint.SET_AS_DELTA(Point_C, Point_Middle_AB);
-    //pojPoint.SET_AS_PROJECTION_ONTO_PLANE(PlaneNormal);
+    //pojPoint.SET_AS_DELTA_TO_PROJECTION_ONTO_PLANE(PlaneNormal);
     //pojPoint.SET_LENGHT(sqrt(1.0 - PlaneNormal.LENPWR2()));
     //pojPoint += Point_Middle_AB;
     //double dist011 = Point_A.GetDistance(pojPoint);
@@ -141,33 +141,6 @@ CSpaceOMApp::CSpaceOMApp()
 
 
 
-
-
-
-
-
-
-
-
-    SData Phantom_A = { 0 }, Phantom_B = { 0 }, data_Out = { 0 }, initial = { 0 };
-
-
-    //Phantom_A.Position.X = -0.99;
-    //Phantom_B.Position.X = 0.99;
-
-    //Phantom_A.Velocity.X = 0.5;
-    //Phantom_B.Velocity.X = -0.5;
-
-    //initial.Position.X = 0;
-    //initial.Position.Y = sqrt(1.0  - Phantom_A.Position.X* Phantom_A.Position.X);
-
-    //data_Out = initial;
-
-    //compute_2NP_master_LinearMove(Phantom_A, Phantom_B, data_Out, 0.00000001);
-
-    //Phantom_A.CLEAR();
-    //Phantom_B.CLEAR();
-    //data_Out.CLEAR();
     ////my_Test();
 
 }

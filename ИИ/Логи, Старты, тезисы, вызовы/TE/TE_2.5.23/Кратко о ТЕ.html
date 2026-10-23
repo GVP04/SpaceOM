@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Теория элементарности (TE) — популярное изложение</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:900px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.75em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .disclaimer{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .disclaimer strong{color:var(--warn);}
+  h2{font-size:1.35em;color:var(--accent);border-top:2px solid var(--line);
+    padding-top:20px;margin:36px 0 14px;font-weight:normal;}
+  h3{font-size:1.1em;color:var(--accent);margin:22px 0 8px;font-weight:600;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  code{background:#f1f3f5;padding:1px 5px;border-radius:4px;font-size:.92em;
+    font-family:"Consolas","Menlo",monospace;}
+  .box{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:12px 0;font-size:.97em;}
+  .box::before{content:"Ключевая мысль";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .openbox{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .openbox strong{color:var(--ok);}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:14px 20px;margin:24px 0 28px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.92em;}
+  nav.toc h2{margin:0 0 8px;font-size:1em;font-weight:600;color:var(--accent);
+    border:0;padding:0;}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  a{color:var(--accent);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.45em;}
+    body{font-size:16px;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2{page-break-before:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="title">
+  <h1>Теория элементарности (TE)<br>Популярное изложение</h1>
+  <p class="subtitle">Краткий пересказ канона для первого знакомства</p>
+  <div class="meta">
+    <strong>Версия канона, к которому относится:</strong> ред. 2.5.23.<br>
+    <strong>Статус этого файла:</strong> популярное изложение. <strong>Не канон.</strong> Канон — <code>TE.html</code>.<br>
+    Любое расхождение с каноном — ошибка изложения, а не правка TE.
+  </div>
+</header>
+
+<div class="disclaimer">
+<strong>Важно.</strong> Это — вход, а не замена. Здесь нет статусов элементов, полной системы ссылок, доказательств, разведений и реестра отклонений. Всё, что нужно для работы с TE, — в каноне.
+</div>
+
+<nav class="toc">
+  <h2>Содержание</h2>
+  <ol>
+    <li><a href="#what">Что это</a></li>
+    <li><a href="#primitives">Три примитива</a></li>
+    <li><a href="#connection">Связь и смерть</a></li>
+    <li><a href="#line">Линия, состав, вхождение</a></li>
+    <li><a href="#check">Проверка и измерение</a></li>
+    <li><a href="#given">Данность</a></li>
+    <li><a href="#doesnt">Что TE не делает</a></li>
+    <li><a href="#open">Что остаётся открытым</a></li>
+    <li><a href="#next">Что дальше</a></li>
+  </ol>
+</nav>
+
+<h2 id="what">Что это</h2>
+
+<p>TE — методологический инструмент. Он не описывает мир и не отвечает на прикладные вопросы («что такое клетка», «как устроен организм»). Он задаёт <strong>правила</strong>, по которым единицы — объекты, понятия, навыки, свойства — упорядочиваются в уровни и продвигаются по ним.</p>
+
+<div class="box">
+  Цель — построить механизм, из которого выводится всё остальное. Каждый раз, когда что-то вводится без вывода, цель отодвигается.
+</div>
+
+<p>TE не содержит приложений. TE-MATH, LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельные ветки, которые опираются на TE, но в неё не входят.</p>
+
+<h2 id="primitives">Три примитива</h2>
+
+<h3>P0 — неопределённая концепт-возможность</h3>
+<p>Примитив. У неё есть структурные свойства (абстрактна, без позиции, без линии, без состава), но нет содержательного определения. Поэтому она <strong>неоперабельна</strong>: нет определения — нет позиции — нет операции. P0 — терминальный родитель: предел, до которого не доходит операция.</p>
+
+<h3>P1 — первый акт</h3>
+<p>Единственный примитивный акт. Не операция. P1 — первый акт; первый навык — повторимость P1; P1 рождает первое измерение.</p>
+
+<h3>P2 — два типа концепта</h3>
+<p>Не «статусы», а именно типы:</p>
+<ul>
+  <li><strong>концепт-возможность</strong> — абстрактный; дана до проекции; без позиции, линии, состава;</li>
+  <li><strong>концепт-сущность</strong> — экземпляр; с позицией, линией, составом (если композиционный).</li>
+</ul>
+<p>У концепт-сущности два подтипа:</p>
+<ul>
+  <li><strong>первичный</strong> — с неопределённой концепт-возможностью (P0); связь-проекция есть, но не проверяема;</li>
+  <li><strong>композиционный</strong> — со связью-проекцией на определённую концепт-возможность; без этой связи композиционного экземпляра нет.</li>
+</ul>
+<p>«Свободного» композиционного концепта-сущности не существует.</p>
+
+<h2 id="connection">Связь и смерть</h2>
+
+<p><strong>Связь = проекция.</strong> Композиционный экземпляр проецируется на концепт-возможность-родителя. Для первичного — вырожденно: проекция на P0 есть, но не проверяема.</p>
+
+<p><strong>Смерть = отсутствие проекции.</strong> К первичному не применяется: P0 неоперабельна — проекция не проверяема, проверять нечего и терять нечего. Поэтому <strong>P0 — вне области смерти</strong>.</p>
+
+<div class="box">
+  Смерть — <strong>конец такта</strong>: после такта концепт-сущности нет; мёртвого состояния нет; у смерти нет TE-исхода. Внешнего акта разрушения нет — смерть наступает только через отсутствие проекции.
+</div>
+
+<h2 id="line">Линия, состав, вхождение</h2>
+
+<p><strong>Одна стартовая линия.</strong> Начинается с P1, создающего первичный экземпляр. Линия жизни иного концепта заново не создаётся: концепт — сегмент стартовой линии. Линия только растёт: сегменты не изымаются.</p>
+
+<p><strong>Состав</strong> — набор концептов-сущностей, комбинацией которых создан композиционный экземпляр. Состав транзитивен вдоль цепочки порождения и обрывается на первичном: P0 в состав не входит.</p>
+
+<p><strong>Принцип единственности вхождения</strong> (§1.2, пятый): концепт-сущность может входить в состав только одной концепт-сущности. Смерть наследника состав не меняет; повторное вхождение — отдельный вопрос (закрыт).</p>
+
+<h2 id="check">Проверка и измерение</h2>
+
+<p><strong>Проверка параметров → исход.</strong> Исходы — жизнь и смерть — состояния, результаты проекции; проверка — процесс, следа не оставляет. Рождение и смерть — исходы одной проверки; асимметрия только в последствиях: рождение делает операции возможными, смерть — невозможными.</p>
+
+<p><strong>Ортогональное измерение проверки — одно.</strong> Второго не вводится. Все проверки и исходы — в нём.</p>
+
+<p><strong>Измерения не смертны.</strong> Смерть экземпляра измерение не убивает.</p>
+
+<h2 id="given">Данность</h2>
+
+<p><strong>Данность</strong> — статус концепт-возможности. Возможность дана, если выполняется хотя бы один из пунктов:</p>
+<ol>
+  <li><strong>База</strong> — это P0: дана как неопределённая, без спецификации, без опоры на другую возможность.</li>
+  <li><strong>Экземпляр</strong> — существует экземпляр, проекция которого на эту возможность соответствует ей.</li>
+  <li><strong>Опора</strong> — спецификация возможности задаётся в терминах возможностей, данных по (1)–(3); цепь опоры завершается на P0.</li>
+</ol>
+<p>«Задаётся» и «описывает» — мета-языковое отношение, не операция TE. Спецификация не требует экземпляра. Данность не порождает измерений: рождение измерений — отдельный канал. Данность не ограничена доступом и уровнем описания.</p>
+
+<h2 id="doesnt">Что TE не делает</h2>
+
+<ul>
+  <li>Не отвечает на прикладные вопросы — для этого есть приложения.</li>
+  <li>Не вводит «смерть как условие достройки»: при смерти операции с C <strong>невозможны</strong>, а не «не определены».</li>
+  <li>Не вводит внешний акт разрушения.</li>
+  <li>Не смешивает линию (порядок актов), измерение (направление различимости) и иерархию (доступ вниз/вверх).</li>
+  <li>Не выдаёт канон за доказанное: «канон» ≠ «доказано»; «гипотеза» ≠ «почти доказано».</li>
+</ul>
+
+<h2 id="open">Что остаётся открытым</h2>
+
+<div class="openbox">
+<strong>Открытые вопросы.</strong> Q-89 (механизм единственности вхождения в ортогональном измерении — для приложений), Q-49 (структура перехода), Q-37 (сводимость регулятивных запретов к D1–D6 без K-A1), Q-43 (K-C01 требует топологии), Q-05 (сводится ли истинность к тождественности), Q-01–Q-04, Q-06–Q-07, Q-33, Q-36, Q-41; Q-93 (регистрация исхода контейнером); Q-94 (конец стартовой серии). Q-04 сужен, но не закрыт.
+</div>
+
+<h2 id="next">Что дальше</h2>
+
+<p>TE-MATH — первое приложение. Первый вопрос: чего требует спецификация натурального ряда — достаточно 2а (данность не ограничена уровнем описания) или нужна полнота 2б (все комбинации всех уровней; это прикладной вопрос, в ядре не решается).</p>
+
+<hr class="sep">
+
+<p class="small">
+Популярное изложение TE · к канону ред. 2.5.23 · 2026-11-15.<br>
+Не канон. Канон — <code>TE.html</code>. TE-MATH, LEMS, TE-UNIVERSE, TE-IT, TE-AI в это изложение не входят.
+</p>
+
+</div>
+</body>
+</html>

@@ -6,18 +6,6 @@
 #include "CommonFunc.h"
 
 
-int mRGB[16] = {
-	RGB(200, 0, 0),RGB(0, 200, 0),RGB(0, 0, 200),RGB(200, 200, 0),RGB(200, 0, 200),RGB(0, 200, 200),
-	RGB(200, 100, 0),RGB(200, 0, 100),RGB(200, 100, 100),RGB(100, 200, 0),RGB(0, 200, 100),RGB(100, 0, 200),
-	RGB(0, 100, 200),RGB(0, 100, 100),RGB(100, 0, 100),RGB(100, 100, 0),
-};
-
-int mRGBDark[16] = {
-	RGB(111, 0, 0),RGB(0, 111, 0),RGB(0, 0, 111),RGB(111, 111, 0),RGB(111, 0, 111),RGB(0, 111, 111),
-	RGB(111, 51, 0),RGB(111, 0, 51),RGB(111, 51, 51),RGB(51, 111, 0),RGB(0, 111, 51),RGB(51, 0, 111),
-	RGB(0, 51, 111),RGB(0, 51, 51),RGB(51, 0, 51),RGB(51, 51, 0),
-};
-
 ///////////////////////////////////////////////
 ///////////////////////////////////////////////
 ///////////////////////////////////////////////
@@ -32,9 +20,9 @@ char* StrUpr_my(char* inout_str)
 		{
 			if (*inout_str >= 'a' && *inout_str <= 'z')
 				*inout_str -= 'a' - 'A';
-			else
-				if (*inout_str >= 'а' && *inout_str <= 'я')
-					*inout_str -= 'а' - 'А';
+			//else
+			//	if (*inout_str >= 'а' && *inout_str <= 'я')
+			//		*inout_str -= 'а' - 'А';
 
 			inout_str++;
 		}
@@ -50,9 +38,9 @@ char* StrLwr_my(char* inout_str)
 		{
 			if (*inout_str >= 'A' && *inout_str <= 'Z')
 				*inout_str += 'a' - 'A';
-			else
-				if (*inout_str >= 'А' && *inout_str <= 'Я')
-					*inout_str += 'а' - 'А';
+			//else
+			//	if (*inout_str >= 'А' && *inout_str <= 'Я')
+			//		*inout_str += 'а' - 'А';
 
 			inout_str++;
 		}
@@ -415,7 +403,7 @@ void qsVARIANT( VARIANT *Item, int left, int right )
 
 	if ( V_VT( Item ) == VT_BSTR )
 	{
-		HRESULT hr = VariantCopy( &x, Item + ( left + right ) / 2 );
+		VariantCopy( &x, Item + ( left + right ) / 2 );
 		do
 		{
 			while ( wcscmp( Item[ i ].bstrVal, x.bstrVal ) < 0 && i < right )
@@ -425,8 +413,9 @@ void qsVARIANT( VARIANT *Item, int left, int right )
 
 			if ( i <= j )
 			{
-				hr = VariantCopy( &y, Item + i );
-				hr = VariantCopy( Item + i, Item + j );	hr = VariantCopy( Item + j, &y );
+				VariantCopy( &y, Item + i );
+				VariantCopy( Item + i, Item + j );
+				VariantCopy( Item + j, &y );
 				i++;				j--;
 			}
 		} while ( i <= j );
@@ -618,7 +607,8 @@ wchar_t *ExtractField( wchar_t * destStr, int iMaxLen, const char * iStr, int Fi
 
 wchar_t *ExtractField( wchar_t * destStr, int iMaxLen, const wchar_t * iStr, int FieldNum, const wchar_t * delim )
 {
-	if ( destStr && delim  && *delim )
+	if (destStr && delim && *delim)
+	{
 		if ( delim[ 1 ] == 0 ) ExtractField( destStr, iMaxLen, iStr, FieldNum, *delim );
 		else
 		{
@@ -650,6 +640,7 @@ wchar_t *ExtractField( wchar_t * destStr, int iMaxLen, const wchar_t * iStr, int
 				}
 			*pOut = 0;
 		}
+	}
 	return destStr;
 }
 
@@ -1160,7 +1151,8 @@ DWORD FindInSortArrayIC( const char *ccFindWhat, const char **ccArray, DWORD dwI
 wchar_t * wStrReplace( wchar_t *dstStr, wchar_t DestChar, wchar_t SrcChar )
 {
 	wchar_t * ret = dstStr;
-	if ( dstStr )
+	if (dstStr)
+	{
 		if ( SrcChar == 0 )
 		{
 			wchar_t *srcStr = dstStr;
@@ -1178,6 +1170,7 @@ wchar_t * wStrReplace( wchar_t *dstStr, wchar_t DestChar, wchar_t SrcChar )
 					*( dstStr++ ) = SrcChar;
 				else
 					dstStr++;
+	}
 
 	return ret;
 }
@@ -2719,190 +2712,64 @@ double SpeedByPhantom(const SData& Phantom, const SPos& Particle, const SPos& Pa
 	return ret;
 }
 
-
-//две точки A и B произвольно и равномерно движутся в пространстве.В некоторый момент T0 точка C находится на одинаковом расстоянии от A и B.Рассчитать положение и скорость C в момент T1, если расстояние от C до A и B не изменилось, а Т1 - Т0 мало и перемещение C минимизировано
-int compute_2NP_master_LinearMove(const SData& Phantom_A, const SData& Phantom_B, SData &data_Out, double deltaTime)
-{
-	int ret;
-	/// d2 = distanceTo_A.LENPWR2(); == 1 == CriticalDistance
-	SPos distanceTo_A = data_Out.Position; distanceTo_A -= Phantom_A.Position;
-	SPos distanceTo_B = data_Out.Position; distanceTo_B -= Phantom_B.Position;
-
-	double d2 = distanceTo_A.LENPWR2();          // d^2
-	double ProjectionAB = distanceTo_A.DOT(distanceTo_B);          // ProjectionAB
-	double D4 = d2 * d2;
-	double D = D4 - ProjectionAB * ProjectionAB;            // определитель
-
-	// Вырожденный случай: C почти на прямой AB
-	if (fabs(D) < 1e-12 * D4) 
-	{
-		data_Out.Velocity.SET_AS_MIDDLE_POINT(Phantom_A.Velocity_Linear, Phantom_B.Velocity_Linear);
-		SPos tmp = data_Out.Velocity; tmp *= deltaTime;
-		data_Out.Position += tmp;
-		ret = 0x00;
-	}
-	else
-	{
-		double pA = distanceTo_A.DOT(Phantom_A.Velocity_Linear);
-		double pB = distanceTo_B.DOT(Phantom_B.Velocity_Linear);
-		D = 1.0 / D;
-		double lambda = (pA * d2 - pB * ProjectionAB) * D;
-		double mu = (pB * d2 - pA * ProjectionAB) * D;
-		distanceTo_A *= lambda;
-		distanceTo_B *= mu;
-		data_Out.Velocity = distanceTo_A;
-		data_Out.Velocity += distanceTo_B;
-		if (data_Out.Velocity.LENPWR2() > 1.0)
-		{
-			data_Out.Velocity.SET_LENGHT_TO_1();
-			ret = 0x11;
-		}
-		else
-			ret = 0x00;
-
-		SPos move = data_Out.Velocity;
-		move *= deltaTime;
-		data_Out.Position += move;
-	}
-	data_Out.AbsSpeed = data_Out.Velocity.LEN();
-	data_Out.Velocity_Linear = data_Out.Velocity;
-	return ret;
-}
 //две точки A и B произвольно и равномерно движутся в пространстве.В некоторый момент T0 точка C находится на одинаковом расстоянии R==1 от A и B.Рассчитать положение и скорость C в момент T1, если расстояние от C до A и B не изменилось, а Т1 - Т0 мало и перемещение C минимизировано
-int compute_2NP_master_LinearMove_R1(const SData& Phantom_Acur, const SData& Phantom_Bcur, const SData& Phantom_Anext, const SData& Phantom_Bnext, SData& data_Out, double deltaTime)
+int compute_2NP_master_LinearMove_R1(const SData& Phantom_Acur, const SData& Phantom_Bcur, const SData& Phantom_Anext, const SData& Phantom_Bnext, const SData& DataCur, SData& data_Out, double deltaTime)
 {
 	int ret;
 	//know how
 	SPos movement;
-	GetMoveToClosestEequiDistantPoint_R1_FAST(Phantom_Anext.Position, Phantom_Bnext.Position, data_Out.Position, movement);
+	GetMoveToClosestEequiDistantPoint_R1_FAST(Phantom_Anext.Position, Phantom_Bnext.Position, DataCur.Position, movement);
 
 	double vMoveLEN = movement.LEN();
 	double tmpSpeed = vMoveLEN / deltaTime;
+	data_Out.Velocity = movement;
 
 	if (tmpSpeed > 1.0)
 	{
-		double mltpl = deltaTime / vMoveLEN;
-		movement *= mltpl;
-		data_Out.Velocity = movement;
 		data_Out.Velocity.SET_LENGHT_TO_1();
-		data_Out.Velocity *= deltaTime / vMoveLEN;
 		data_Out.AbsSpeed = 1.0;
+		movement.SET_AS_MULT(data_Out.Velocity, deltaTime);
 		ret = 0x11;
 	}
 	else
 	{
-		data_Out.Velocity = movement;
 		data_Out.Velocity.SET_LENGHT(tmpSpeed);
 		data_Out.AbsSpeed = tmpSpeed;
 		ret = 0x00;
 	}
 
-	data_Out.Position += movement;
+	data_Out.Position.SET_AS_SUMM(DataCur.Position, movement);
 	data_Out.Velocity_Linear = data_Out.Velocity;
 
-
-	/*
-	//not clear
-		SPos distanceTo_A = data_Out.Position; distanceTo_A -= Phantom_A.Position;
-		SPos distanceTo_B = data_Out.Position; distanceTo_B -= Phantom_B.Position;
-
-		double ProjectionAB = distanceTo_A.DOT(distanceTo_B);          // ProjectionAB
-		double D = 1.0 - ProjectionAB * ProjectionAB;            // определитель
-
-		// Вырожденный случай: C почти на прямой AB
-		if (fabs(D) < 1e-12)
-		{
-			data_Out.Velocity.SET_AS_MIDDLE_POINT(Phantom_A.Velocity_Linear, Phantom_B.Velocity_Linear);
-			SPos tmp = data_Out.Velocity; tmp *= deltaTime;
-			data_Out.Position += tmp;
-			ret = 0x00;
-		}
-		else
-		{
-			double pA = distanceTo_A.DOT(Phantom_A.Velocity_Linear);
-			double pB = distanceTo_B.DOT(Phantom_B.Velocity_Linear);
-			D = 1.0 / D;
-			double lambda = (pA - pB * ProjectionAB) * D;
-			double mu = (pB - pA * ProjectionAB) * D;
-			distanceTo_A *= lambda;
-			distanceTo_B *= mu;
-			data_Out.Velocity = distanceTo_A;
-			data_Out.Velocity += distanceTo_B;
-			if (data_Out.Velocity.LENPWR2() > 1.0)
-			{
-				data_Out.Velocity.SET_LENGHT_TO_1();
-				ret = 0x11;
-			}
-			else
-				ret = 0x00;
-
-			SPos move = data_Out.Velocity;
-			move *= deltaTime;
-			data_Out.Position += move;
-		}
-		data_Out.AbsSpeed = data_Out.Velocity.LEN();
-		data_Out.Velocity_Linear = data_Out.Velocity;
-	*/
 	return ret;
 }
 
 //две точки A и B произвольно и равномерно движутся в пространстве.В некоторый момент T0 точка C находится на одинаковом расстоянии R от A и B.A и B влияют только на C.Рассчитать положение и скорость C в момент T1, если A и B вырабатывают значительное ускорение модулем  W, которое стремится сместить C с расстояния R от точки B.Перемещение C минимизировано.Скорость не может по модулю превышать 1. W стремится к бесконечности
-int compute_2AP_master_Motion(const SData& Phantom_A, const SData& Phantom_B, SData& data_Out, double deltaTime)
+int compute_2AP_master_Motion(const SData& Phantom_A, const SData& Phantom_B, const SData& DataCur, SData& data_Out, double deltaTime)
 {
-	int ret;
-	SPos distanceTo_A = data_Out.Position; distanceTo_A -= Phantom_A.Position;
-	SPos distanceTo_B = data_Out.Position; distanceTo_B -= Phantom_B.Position;
+	int ret = 0x11;
+	SPos distanceTo_A; distanceTo_A.SET_AS_DELTA(DataCur.Position, Phantom_A.Position);
+	SPos distanceTo_B; distanceTo_B.SET_AS_DELTA(DataCur.Position, Phantom_B.Position);
 
-	double D2 = distanceTo_A.LENPWR2();
-	double ProjectionAB = distanceTo_A.DOT(distanceTo_B);          // ProjectionAB
-	double D4 = D2 * D2;
-	double D = D4 - ProjectionAB * ProjectionAB;            // определитель
-	SPos tmp;
+	if (distanceTo_A.DOT(Phantom_A.Velocity_Linear) < 0) distanceTo_A.INVERT();
+	if (distanceTo_B.DOT(Phantom_B.Velocity_Linear) < 0) distanceTo_B.INVERT();
 
-	// Вырожденный случай: почти на прямой AB
-	if (fabs(D) < 1e-12 * D4)
+	data_Out.Accel_2_3D = { 0 };
+	data_Out.Jerk_3_3D = { 0 };
+
+	data_Out.Velocity.SET_AS_SUMM_EQ1(distanceTo_A, distanceTo_B);
+
+	if (isnan(data_Out.Velocity.X))
 	{
-		data_Out.Velocity.SET_AS_MIDDLE_POINT(Phantom_A.Velocity_Linear, Phantom_B.Velocity_Linear);
-		data_Out.Accel_2_3D.SET_AS_MIDDLE_POINT(Phantom_A.Accel_2_3D, Phantom_B.Accel_2_3D);
-
-		tmp = data_Out.Velocity; tmp *= deltaTime;
-		data_Out.Position += tmp;
-		tmp = data_Out.Accel_2_3D;
-		tmp *= deltaTime * deltaTime * 0.5;
-		data_Out.Position += tmp;
-		ret = 0x11;
-		data_Out.AbsSpeed = data_Out.Velocity.LEN();
-		data_Out.Velocity_Linear = data_Out.Velocity;
+		data_Out.Velocity = { 0 };
+		data_Out.Velocity_Linear = { 0 };
+		data_Out.AbsSpeed = 0.0;
 	}
 	else
 	{
-		double pA = distanceTo_A.DOT(Phantom_A.Velocity_Linear);
-		double pB = distanceTo_B.DOT(Phantom_B.Velocity_Linear);
-		D = 1.0 / D;
-		double lambda = (pA * D2 - pB * ProjectionAB) * D;
-		double mu = (pB * D2 - pA * ProjectionAB) * D;
-
-
-		data_Out.Velocity = distanceTo_A;
-		data_Out.Velocity *= lambda;
-		tmp = distanceTo_B; tmp *= mu;
-		data_Out.Velocity += tmp;
-
-		data_Out.AbsSpeed = data_Out.Velocity.LEN();
-
-		if (data_Out.AbsSpeed > 1.0 + 1.0e-14 || data_Out.AbsSpeed < 1.0 - 1.0e-14)
-			ret = 0x11;
-		else
-			ret = 0x00;
-
-		data_Out.Velocity.SET_LENGHT_TO_1();
 		data_Out.AbsSpeed = 1.0;
-
-		data_Out.Accel_2_3D = { 0 };
-
-		tmp = data_Out.Velocity; tmp *= deltaTime;
-		data_Out.Position += tmp;
 		data_Out.Velocity_Linear = data_Out.Velocity;
+		data_Out.Position.SET_AS_EXTRAPOLATED(DataCur.Position, data_Out.Velocity_Linear, deltaTime);
 	}
 
 	return ret;
@@ -3061,47 +2928,55 @@ int compute_2NP_master_AccMove_R1(const SData& Phantom_A, const SData& Phantom_B
 	return ret;
 }
 
+
+
+
+
 //две точки A и B произвольно и равномерно движутся в пространстве.В некоторый момент T0 точка C находится на одинаковом расстоянии R от A и B.A и B влияют только на C.Рассчитать положение и скорость C в момент T1, если A вырабатывает значительное ускорение модулем  W, которое стремится вернуть C на расстояние R от точки A, а B вырабатывает ускорение модулем W, которое стремится сместить C с расстояния R от точки B.Перемещение C минимизировано.Скорость не может по модулю превышать 1. W стремится к бесконечности
-int compute_NPAP_master_LinearMove(const SData& Phantom_NP, const SData& Phantom_AP, SData& data_Out, double deltaTime)
+int compute_NPAP_master_LinearMove(const SData& Phantom_NP, const SData& Phantom_NP_next, const SData& Phantom_AP, const SData& data_Cur, SData& data_Out, double deltaTime)
 {
 	//выравнивание точки на критическое расстояние не здесь
-	int ret;
-	//void compute_1_master_AccMoveR1(const SData & Phantom_NP, SData & data_Out, double deltaTime)
-	SPos deltaPosition_NP = Phantom_NP.Position; deltaPosition_NP -= data_Out.Position;
+	//предельный случай идеального расположения на одной прямой не рассматриваем
+	//внешнее ускорение не учитывается, так как есть частица AP, которая гасит внешнее влияние своим бесконечным ускорением
+	//на выходе всегда предельная скорость
+	//модули скорости от хозяев одинаковы
+	SData Res_AP;
+	//compute_1_Master_LinearMovement(Phantom_NP, data_Cur, data_Out.Position, data_Out.Velocity, deltaTime);		//перемещение 
 
-	//вектор скорости от NP
-	data_Out.Velocity = deltaPosition_NP;
-	data_Out.Velocity *= deltaPosition_NP.DOT(Phantom_NP.Velocity_Linear);
+	//для AP только вектор скорости
+	//compute_1_Master_LinearMovement(Phantom_AP, data_Cur, Res_AP.Position, Res_AP.Velocity, deltaTime);		//перемещение 
 
-	//вектор скорости от NP
-	SPos Velocity_by_AP = Phantom_AP.Position; Velocity_by_AP -= data_Out.Position;
-	Velocity_by_AP *= Velocity_by_AP.DOT(Phantom_AP.Velocity_Linear);
 
-	//определение знака воздействия вектора от AP на вектор от NP
-	SPos projAP = Velocity_by_AP; projAP.SET_AS_PROJECTION_OF(data_Out.Velocity);
+	//скорость от AP == 1 по сути - ускорение равно бесконечности.Следовательно в нормальной плоскости максимально возможное с учетом скорости от NP
+	Res_AP.Velocity.SET_LENGHT_TO_1();
+	//AP всегда на барьере усиливает движение
+	//if (data_Out.Velocity.DOT(Res_AP.Velocity) < 0.0)
+		Res_AP.Velocity.INVERT();
+	
+	//приблизительно. считаем что шаг мал и AP в плоскости нормали
+	Res_AP.Velocity.SET_AS_PROJECTION_ONTO_PLANE(data_Out.Velocity);
+	Res_AP.Velocity.SET_LENGHT(sqrt(1.0- data_Out.Velocity.LENPWR2()));
 
-	double dotAPNP = projAP.DOT(data_Out.Velocity);
-	if (dotAPNP < -1.0e-14) Velocity_by_AP.INVERT();
+	data_Out.Velocity += Res_AP.Velocity;
+	data_Out.Velocity.SET_LENGHT_TO_1();
 
-	//проекция на нормальную плоскость data_Out.Velocity
-	Velocity_by_AP.SET_AS_PROJECTION_ONTO_PLANE(data_Out.Velocity);
-
-	//если проекция не нулевая, то сумма скоростей равна предельной, так как AP  не в нормали дает предельную скорость
-	if ((dotAPNP < -1.0e-14 || dotAPNP > 1.0e-14) && Velocity_by_AP.LENPWR2() > 1.0e-14)
-	{
-		data_Out.Velocity += Velocity_by_AP;
-		data_Out.Velocity.SET_LENGHT_TO_1();
-		ret = 0x10;
-	}
-	else ret = 0x00;
-
-	data_Out.Accel_2_3D = { 0 };
-
-	SPos tmp = data_Out.Velocity; tmp *= deltaTime;
-	data_Out.Position += tmp;
-
-	data_Out.AbsSpeed = data_Out.Velocity.LEN();
+	data_Out.AbsSpeed = 1.0;
 	data_Out.Velocity_Linear = data_Out.Velocity;
+
+	data_Out.Position.SET_AS_EXTRAPOLATED(data_Cur.Position, data_Out.Velocity, deltaTime);
+
+	//приведение на барьер NP
+	data_Out.Position -= Phantom_NP_next.Position;
+	data_Out.Position.SET_LENGHT_TO_1();
+	data_Out.Position += Phantom_NP_next.Position;
+
+	int ret;
+	if (fabs(data_Out.Position.GetDistance(data_Cur.Position) - 1.0) < 1.0e-12)
+		ret = 0x00;
+	else
+		ret = 0x10;
+
+
 
 	return ret;
 }
@@ -3381,38 +3256,247 @@ void compute_1_Master_LinearMoveR1_Fine(const SData& Phantom_A, SData& data_Out,
 }
 
 
-void compute_1_Master_LinearMoveR1_Fast(const SData& Phantom_A, SData& data_Out, double deltaTime)
+void compute_1_Master_LinearMoveR1_Fast____(const SData& Phantom_A1, const SData& Phantom_A2, const SData& data_C1, SData& data_C2_Out, double deltaTime)
+{
+	// 1. Скорость движения точки А (постоянная)
+	SPos v_A; v_A.SET_AS_DELTA(Phantom_A2.Position, Phantom_A1.Position);
+	v_A /= deltaTime;
+
+	// 2. Начальное направление связи от А1 к С1
+	SPos u1;
+	u1.SET_AS_DELTA(data_C1.Position, Phantom_A1.Position);
+	u1.NORMALIZE();
+
+	// 3. Расчет начального ускорения C1_Position с учетом связи
+	SPos relative_v1; relative_v1.SET_AS_DELTA(data_C1.Velocity, v_A);
+	double lambda1 = -relative_v1.LENPWR2() - u1.DOT(data_C1.Accel_2_3D);
+	SPos a_C1 = u1;
+	a_C1 *= lambda1; 
+	a_C1+= data_C1.Accel_2_3D;
+
+	// 4. Интегрирование Тейлора для нахождения нового положения и скорости в момент deltaTime
+	SPos tmp;
+	tmp = a_C1; a_C1 *= deltaTime;
+	data_C2_Out.Velocity.SET_AS_SUMM(data_C1.Velocity, tmp);
+
+	data_C2_Out.Position = data_C1.Velocity;
+	data_C2_Out.Position *= deltaTime;
+	tmp *= (0.5 * deltaTime);
+	data_C2_Out.Position += tmp;
+	data_C2_Out.Position += data_C1.Position;
+
+	// 5. Коррекция направления связи в конечной точке и расчет конечного ускорения
+	SPos u2;
+	u2.SET_AS_DELTA(data_C2_Out.Position, Phantom_A2.Position);
+	u2.NORMALIZE();
+	SPos relative_v2; relative_v2.SET_AS_DELTA(data_C2_Out.Velocity, v_A);
+	double lambda2 = -relative_v2.LENPWR2() - u2.DOT(data_C1.Accel_2_3D);
+	data_C2_Out.Accel_2_3D = u2;
+	data_C2_Out.Accel_2_3D *= lambda2;
+	data_C2_Out.Accel_2_3D += data_C1.Accel_2_3D;
+}
+
+void compute_1_Master_LinearMovement(const SData& Phantom_A, const SData& data_Src, SPos& Out_Position, SPos& Out_Velocity, double deltaTime)
 {//!!!!!есть данные фантома в будущем. есть возможность посчитать более точно
-	SPos deltaPosition = Phantom_A.Position; deltaPosition -= data_Out.Position;
-	//установка начального удаления в 1
-	//deltaPosition.SET_LENGHT_TO_1();
-	//data_Out.Position = Phantom_A.Position;
-	//data_Out.Position -= deltaPosition;
+	SPos deltaPosition;
+	deltaPosition.SET_AS_DELTA(Phantom_A.Position, data_Src.Position);
 
-	data_Out.Velocity = deltaPosition;
-	data_Out.Velocity *= deltaPosition.DOT(Phantom_A.Velocity_Linear);
-	data_Out.AbsSpeed = data_Out.Velocity.LEN();
-	if (data_Out.AbsSpeed > 1.0)
-	{
-		data_Out.AbsSpeed = 1.0;
-		data_Out.Velocity.SET_LENGHT(1.0);
-	}
-	data_Out.Velocity_Linear = data_Out.Velocity;
+	Out_Velocity = deltaPosition;
+	Out_Velocity *= deltaPosition.DOT(Phantom_A.Velocity_Linear);
 
-	SPos deltaVelociy = data_Out.Velocity; deltaVelociy -= Phantom_A.Velocity_Linear;
-
-	data_Out.Accel_2_3D = deltaPosition;
-	data_Out.Accel_2_3D *=  -deltaVelociy.LENPWR2();
-
-	SPos tmp = data_Out.Velocity; tmp *= deltaTime;
-	data_Out.Position += tmp;
-	tmp = data_Out.Accel_2_3D;
-	tmp *= deltaTime * deltaTime * 0.5;
-	data_Out.Position += tmp;
-	data_Out.Velocity_Linear = data_Out.Velocity;
+	Out_Position = Out_Velocity; 
+	Out_Position *= deltaTime;
 }
 
 
+
+
+
+
+
+
+
+
+
+void compute_1_Master_LinearMovement_Tractrix(const SData& Phantom_A, const SData& data_Src, SPos& Out_Position, SPos& Out_Velocity, double deltaTime)
+{
+	double eps = 1e-14;
+	// Начальный вектор AB, приведённый к длине L
+	SPos d0; d0.SET_AS_DELTA(data_Src.Position, Phantom_A.Position);
+	double d0_len = d0.LEN();
+
+	SPos dhat0 = d0; dhat0 /= d0_len; // * L/d0_len
+
+	double W = Phantom_A.Velocity.LEN();
+	if (W < eps)
+	{	// A не движется — B стоит на месте
+		Out_Position = { 0 };
+		Out_Velocity = { 0 };
+	}
+	else
+	{
+		SPos Vhat = Phantom_A.Velocity;  Vhat /= W; //normalize Phantom_A.Velocity
+
+		double c0 = dhat0.DOT(Vhat); // cos(theta0)
+		c0 = max(-1.0, min(1.0, c0));//защита от nan
+		double s0 = sqrt(1.0 - c0 * c0);    // sin(theta0) >= 0
+
+		if (s0 < eps)
+		{ // B лежит на линии движения A (спереди или сзади): геометрия не меняется, B просто едет вместе с A со скоростью Phantom_A.Velocity
+			Out_Position = dhat0;
+			Out_Velocity = Phantom_A.Velocity;
+		}
+		else
+		{
+			// Шаг 1: базис фиксированной плоскости (Phantom_A.Velocity, d0)
+			// x' вдоль скорости, n — перпендикуляр внутри плоскости
+			SPos xprime = Vhat;
+			SPos nhat; nhat.SET_AS_EXTRAPOLATED(dhat0, Vhat, -c0); nhat.NORMALIZE();
+
+			// 2D-расчёт угла через q-форму
+			double k = sqrt((1.0 - c0) / (1.0 + c0));
+			double q = k * exp(W * deltaTime); //// / L);
+			double q2 = q * q;
+			double denom = 1.0 / (1.0 + q2);
+			double cTheta = (1.0 - q2) * denom;   // cos(theta(deltaTime))
+			double sTheta = (q + q) * denom;      // sin(theta(deltaTime))
+
+			// Шаг 3: восстановление в 3D
+			xprime *= cTheta;
+			SPos dhat; dhat.SET_AS_EXTRAPOLATED(xprime, nhat, sTheta);
+			////return addPoints(At, scaleVector(dhat, L));
+
+			Out_Position.SET_AS_EXTRAPOLATED(Phantom_A.Position, Phantom_A.Velocity, deltaTime);
+			Out_Position+= dhat;
+			Out_Position -= data_Src.Position;
+			Out_Velocity = dhat; Out_Velocity *= Phantom_A.Velocity.DOT(dhat);
+		}
+	}
+}
+
+void compute_1_Master_LinearPosition_Tractrix(const SData& Phantom_A, const SData& data_Src, SPos& Out_Position, SPos& Out_Velocity, double deltaTime)
+{	///////double L = 1.0;
+	double eps = 1e-14;
+
+	double W = Phantom_A.Velocity.LEN();
+	SPos At; At.SET_AS_EXTRAPOLATED(Phantom_A.Position, Phantom_A.Velocity, deltaTime);
+	// d0 = data_Src.Position - Phantom_A.Position, приводим к длине L
+	SPos d0; d0.SET_AS_DELTA(data_Src.Position, Phantom_A.Position);
+	double d0_len = d0.LEN();
+
+	SPos dhat0 = d0; dhat0 /= d0_len; // * L/d0_len
+
+	if (W < eps)
+	{	// A не движется — B стоит на месте
+		Out_Position = data_Src.Position;
+		Out_Velocity = { 0 };
+	}
+	else
+	{
+		SPos Vhat = Phantom_A.Velocity;  Vhat /= W; //normalize Phantom_A.Velocity
+
+		double c0 = dhat0.DOT(Vhat); // cos(theta0)
+		c0 = max(-1.0, min(1.0, c0));//защита от nan
+		double s0 = sqrt( 1.0 - c0 * c0);    // sin(theta0) >= 0
+
+		if (s0 < eps)
+		{ // B лежит на линии движения A (спереди или сзади): геометрия не меняется, B просто едет вместе с A со скоростью Phantom_A.Velocity
+			Out_Position.SET_AS_SUMM(At, dhat0);
+			Out_Velocity = Phantom_A.Velocity;
+		}
+		else
+		{
+			// Шаг 1: базис фиксированной плоскости (Phantom_A.Velocity, d0)
+			// x' вдоль скорости, n — перпендикуляр внутри плоскости
+			SPos xprime = Vhat;
+			SPos nhat; nhat.SET_AS_EXTRAPOLATED(dhat0, Vhat, -c0); nhat.NORMALIZE();
+
+			// Шаг 2: 2D-расчёт через устойчивую форму решения ОДУ
+			// tan(theta0/2) = sqrt((1-c0)/(1+c0));  q = tan(theta0/2) * exp(W*deltaTime/L)
+			double k = sqrt((1.0 - c0) / (1.0 + c0));
+			double q = k * exp(W * deltaTime); //// / L);
+			double q2 = q * q;
+			double denom = 1.0 / (1.0 + q2);
+			double cTheta = (1.0 - q2) * denom;   // cos(theta(deltaTime))
+			double sTheta = (q + q) * denom;      // sin(theta(deltaTime))
+
+			// Шаг 3: восстановление в 3D
+			xprime *= cTheta;
+			SPos dhat; dhat.SET_AS_EXTRAPOLATED(xprime, nhat, sTheta);
+			////return addPoints(At, scaleVector(dhat, L));
+
+			Out_Position.SET_AS_SUMM(At, dhat);
+			Out_Velocity = dhat; Out_Velocity *= Phantom_A.Velocity.DOT(dhat);
+		}
+	}
+}
+
+
+double compute_1_Master_LinearMovement_Rod(const SData& Phantom_A, const SData& data_Src, SPos& Out_Position, SPos& Out_Velocity, double deltaTime)
+{ //форма Родрига/ возвращает квадрат(для экономии) скорости
+	SPos A2; A2.SET_AS_EXTRAPOLATED(Phantom_A.Position, Phantom_A.Velocity, deltaTime);
+	double L = 1.0;
+	SPos vA; vA.SET_AS_DELTA(A2, Phantom_A.Position);
+	double D = vA.LEN();
+	double ret;
+
+	// Единичный вектор направления движения A
+	SPos u = vA; u.NORMALIZE();
+
+	// Начальное направление стержня e1 = data_Src.Position - Phantom_A.Position, нормализованное
+	SPos e1_raw; e1_raw.SET_AS_DELTA(data_Src.Position, Phantom_A.Position);
+	SPos e1 = e1_raw; e1.NORMALIZE();
+
+	// Косинус и синус угла между e1 и u
+	double c = e1.DOT(u);
+	SPos crossVec = e1;  crossVec.CROSS(u);
+	double s = crossVec.LEN();
+
+	// Вырожденный случай: стержень параллелен движению A
+	if (s < 1e-14) {
+		// Нет вращения — просто откладываем L вдоль e1 от A2
+		Out_Position.X = A2.X + e1.X * L - data_Src.Position.X;
+		Out_Position.Y = A2.Y + e1.Y * L - data_Src.Position.Y;
+		Out_Position.Z = A2.Z + e1.Z * L - data_Src.Position.Z;
+		Out_Velocity = Phantom_A.Velocity;
+		ret = Phantom_A.AbsSpeed * Phantom_A.AbsSpeed;
+	}
+	else
+	{
+		// Угловая скорость и полный угол поворота (при vA = D за время T=1)
+		double theta = s * D / L;
+		double cs = cos(theta);
+		double sn = sin(theta) / s;
+
+		// Формула Родрига для поворота e1 на угол theta вокруг оси, перпендикулярной e1 и u:
+		// e2 = cos(theta) * e1 + (sin(theta)/s) * (u - c * e1)
+		SPos term2; 
+		term2.X = (u.X - c * e1.X) * sn + e1.X * cs;
+		term2.Y = (u.Y - c * e1.Y) * sn + e1.Y * cs;
+		term2.Z = (u.Z - c * e1.Z) * sn + e1.Z * cs;
+		// Нормализуем e2 для защиты от ошибок округления
+		term2.NORMALIZE();
+
+		// B2 = A2 + e2 * L
+		Out_Position.X = A2.X + term2.X * L - data_Src.Position.X;
+		Out_Position.Y = A2.Y + term2.Y * L - data_Src.Position.Y;
+		Out_Position.Z = A2.Z + term2.Z * L - data_Src.Position.Z;
+		//пока приближенно по перемещению
+		Out_Velocity = Out_Position;
+		Out_Velocity.DIV(deltaTime);
+		ret = Out_Velocity.LENPWR2();
+		if (ret > 0.999)
+		{
+			ret = 1.0;
+			Out_Velocity.SET_LENGHT_TO_1();
+		}
+		term2 = Out_Position; term2 += data_Src.Position; term2 -= A2;
+		double ttt = term2.LEN();
+		ASSERT(term2.LEN() < 1.05);
+		ASSERT(term2.LEN() > 0.95);
+	}
+	return ret;
+}
 
 //переместить заданную точку в пространстве на ближайшую точку, которая равноудалена от точек Point_A и Point_B
 void MoveToClosestEequiDistantPoint(const SPos& Point_A, const SPos& Point_B, SPos& Point_To_Move)
@@ -3496,7 +3580,7 @@ void MoveToClosestEequiDistantPoint_R1_FAST(const SPos& Point_A, const SPos& Poi
 	{
 		 SPos pojPoint;
 		 pojPoint.SET_AS_DELTA(Point_To_Move, Point_Middle_AB);//приведение к координатам 0 0 0 == Point_Middle_AB
-		 pojPoint.SET_AS_PROJECTION_ONTO_PLANE(PlaneNormal, PlaneNormalLenPwr2);
+		 pojPoint.SET_AS_DELTA_TO_PROJECTION_ONTO_PLANE(PlaneNormal, PlaneNormalLenPwr2);
 		 pojPoint.SET_LENGHT(sqrt(1.0 - PlaneNormalLenPwr2));
 		 Point_To_Move.SET_AS_SUMM(pojPoint, Point_Middle_AB);
 	}
@@ -3508,7 +3592,7 @@ void MoveToClosestEequiDistantPoint_R1_FAST(const SPos& Point_A, const SPos& Poi
 	}
 }
 //вычислить перемещение точки в пространстве на ближайшую точку, которая равноудалена от точек Point_A и Point_B на расстояние 1
-void GetMoveToClosestEequiDistantPoint_R1_FAST(const SPos& Point_A, const SPos& Point_B, SPos& Point_To_Move, SPos& Movement)
+void GetMoveToClosestEequiDistantPoint_R1_FAST(const SPos& Point_A, const SPos& Point_B, const SPos& Point_To_Move, SPos& Movement)
 {	//3 +*-+*- *+*- +* * + 1 // sqrt  
 
 	SPos Point_Middle_AB; //центр координат 0 0 0
@@ -3522,7 +3606,7 @@ void GetMoveToClosestEequiDistantPoint_R1_FAST(const SPos& Point_A, const SPos& 
 		SPos MovementStart00;
 		MovementStart00.SET_AS_DELTA(Point_To_Move, Point_Middle_AB);//приведение к координатам 0 0 0 == Point_Middle_AB
 		Movement = MovementStart00;
-		Movement.SET_AS_PROJECTION_ONTO_PLANE(PlaneNormal, PlaneNormalLenPwr2);
+		Movement.SET_AS_DELTA_TO_PROJECTION_ONTO_PLANE(PlaneNormal, PlaneNormalLenPwr2);
 		Movement.SET_LENGHT(sqrt(1.0 - PlaneNormalLenPwr2));
 		Movement -= MovementStart00;
 	}
@@ -3965,3 +4049,176 @@ vec3 displacement_three_points_equal_dt(const vec3& v0, const vec3& v1, const ve
 	return dr1 + dr2;
 }
 */
+
+
+int PrepareParams___(const char* src_Params, char* dst_Params, int maxLen)
+{
+	const char* pCur = src_Params;
+	char* pDst = dst_Params;
+	int OutLen = 0;
+	int nChanges = 0;
+
+	while (*pCur)
+	{
+		while (*pCur && *pCur != 'P' && OutLen < maxLen)
+		{
+			OutLen++;
+			*(pDst++) = *(pCur++);
+		}
+
+		if (*pCur == 'P' && strncmp(pCur, "PRESET_", 7) == 0)
+		{
+			const char* pCurTpm = pCur;
+			int PresetNameLen = 0;
+			while (*pCurTpm && *pCurTpm != ' ' && *pCurTpm != '=')
+				{pCurTpm++; PresetNameLen++;}
+
+			while (*pCurTpm == ' ') 
+				pCurTpm++;
+
+			if (*pCurTpm && *pCurTpm != '=')
+			{
+				//вставка предустановки
+				char nameToFind[100];
+				strncpy_s(nameToFind, PresetNameLen, pCur, PresetNameLen);
+				nameToFind[PresetNameLen] = 0;
+
+				const char* pCurFind = src_Params;
+
+				while (pCurFind && (pCurFind = strstr(pCurFind, nameToFind)))
+				{
+					pCurFind += PresetNameLen;
+					while (*pCurFind == ' ') pCurFind++;
+					if (*pCurFind == '=')
+					{
+						pCurFind++;
+						while (*pCurFind && *pCurFind != '\r' && *pCurFind != '\n' && OutLen < maxLen)
+						{
+							*(pDst++) = *(pCurFind++);
+							OutLen++;
+						}
+
+						pCurFind = nullptr;
+						pCur += (PresetNameLen - 1);
+					}
+				}
+
+				nChanges++;
+				pCur++;
+			}
+			else
+			{
+				*(pDst++) = *(pCur++);
+				OutLen++;
+			}
+		}
+		else
+		{
+			*(pDst++) = *(pCur++);
+			OutLen++;
+		}
+
+
+	}
+	*pDst = 0;
+
+	if (nChanges > 0)
+	{
+		char* tmpSrc = new char[maxLen];
+		strcpy_s(tmpSrc, maxLen, dst_Params);
+		OutLen = PrepareParams___(tmpSrc, dst_Params, maxLen);
+		delete[] tmpSrc;
+	}
+
+	return OutLen;
+}
+
+char *PrepareParamsRecursive(NamedStringArray& Presets, const char* src_Params, char* dst_Params, int maxLen)
+{
+	int OutLen = 0;
+	char* pDst = dst_Params;
+
+	if (dst_Params == nullptr)
+		OutLen = -1;
+	else if (src_Params == nullptr)
+		*dst_Params = 0;
+	else
+	if (Presets.Count() < 1)
+		OutLen = strcpy_s(dst_Params, maxLen, src_Params);
+	else
+	{
+		const char* pCur = src_Params;
+
+		while (*pCur)
+		{
+			while (*pCur && *pCur != 'P' && OutLen < maxLen)
+			{
+				OutLen++;
+				*(pDst++) = *(pCur++);
+			}
+
+			if (*pCur == 'P' && strncmp(pCur, "PRESET_", 7) == 0)
+			{
+				const char* pCurTpm = pCur;
+				int PresetNameLen = 0;
+				while (*pCurTpm && *pCurTpm != ';' && *pCurTpm != '=' && (*pCurTpm > ' ' || *pCurTpm < 0))
+				{
+					pCurTpm++; PresetNameLen++;
+				}
+
+				while (*pCurTpm == ' ' || *pCurTpm == '\t')
+					pCurTpm++;
+
+				if (*pCurTpm == '=')
+				{
+					while (*pCur && *pCur != '\r' && *pCur != '\n')
+						pCur++;
+
+					while (*pCur == '\r' || *pCur == '\n')
+						pCur++;
+				}
+				else
+				{
+					//вставка предустановки
+					char nameToFind[100];
+					strncpy_s(nameToFind, 100, pCur, PresetNameLen);
+					nameToFind[PresetNameLen] = 0;
+
+					const char* PresetValue = Presets.GetString(nameToFind);
+					if (PresetValue == nullptr)
+					{
+						*(pDst++) = *(pCur++);
+						OutLen++;
+					}
+					else
+					{
+						pDst = PrepareParamsRecursive(Presets, PresetValue, pDst, maxLen - OutLen);
+						OutLen = (int)(pDst - dst_Params);
+						pCur += PresetNameLen;
+					}
+				}
+			}
+			else if (*pCur)
+			{
+				*(pDst++) = *(pCur++);
+				OutLen++;
+			}
+
+
+		}
+		*pDst = 0;
+	}
+	return pDst;
+}
+
+
+int PrepareParams(const char* src_Params, char* dst_Params, int maxLen)
+{
+	char* dst_ParamsRes = dst_Params;
+	if (src_Params && dst_Params)
+	{
+		NamedStringArray Presets(src_Params, "PRESET_", '=');
+		dst_ParamsRes = PrepareParamsRecursive(Presets, src_Params, dst_Params, maxLen);
+	}
+	return (int)(dst_ParamsRes - dst_Params);
+}

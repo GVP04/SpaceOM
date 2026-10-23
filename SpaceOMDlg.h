@@ -17,7 +17,7 @@ public:
 	CSpaceOMDlg(CWnd* pParent = nullptr);	// standard constructor
 	~CSpaceOMDlg();	// standard constructor
 	void LoadSetting();
-	void SaveSettings(char *inStr);
+	void SaveSettings(const char *inStr, const char* inStrDecoded);
 
 // Dialog Data
 #ifdef AFX_DESIGN_TIME

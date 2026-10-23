@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Теория элементарности (TE) — канон, ред. 2.5.23, часть 3</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .proof{background:#f6f9f4;border-left:4px solid #6a9a6a;border-radius:0 6px 6px 0;
+    padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .proof::before{content:"Обоснование";display:block;font-size:.78em;
+    color:#4a7a4a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.def{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.princ{background:#eaf0fa;color:#2a4a8a;border:1px solid #cfe0ee;}
+  .badge.rule-m{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.rule-v{background:#f8f2fa;color:#5a2a8a;border:1px solid #e0cfe0;}
+  .badge.decis{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.hyp{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.closed{background:#f2f2f2;color:#666;border:1px solid #ddd;}
+  .badge.desc{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.wait{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.new{background:#e6f0e6;color:#2a5a2a;border:1px solid #b8d8b8;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  .recnote{background:var(--bad-soft);border:1px solid #f0c8c8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .recnote strong{color:var(--bad);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<!-- === RESUME:PART3:START === -->
+
+<h2 class="part" id="p1">Раздел I. Методология</h2>
+
+<h3 id="p1-1">1.1. Определения <span class="badge canon">канон</span></h3>
+
+<h4>1.1.1. Основные определения <span class="badge def">определение</span></h4>
+
+<div class="verbatim">
+<strong>Концепт.</strong> Универсалия для любого объекта, сущности или понятия. Рабочее слово инструмента. P2: два типа — концепт-возможность (абстрактный) и концепт-сущность (экземпляр; два подтипа: первичный / композиционный).
+</div>
+
+<div class="verbatim">
+<strong>Навык.</strong> Действие, которое может совершать концепт. <em>Оговорка:</em> навык — не операция. Операция — составной акт (§1.1.1); навык — элементарное действие (D2: повторимость акта).
+</div>
+
+<div class="verbatim">
+<strong>Нормализация.</strong> Базовый обязательный навык концепта: применение концепта к себе (тождественность себе). <em>Оговорка:</em> «применение к себе» — TE-имя; «деление» — в §III.5 как «ожидает легализации».
+</div>
+
+<div class="verbatim">
+<strong>Позиция.</strong> Место концепта-сущности (экземпляра) на измерении (D3). Позиция — не число и не количество; определяется измерением, на котором берётся. На позиции держатся: определённость операции (K-A1), неопределённость (K-A2), инвариант (K-C03), композиция (K-C04), соответствие уровней (K-C05), равенство (K-C08).
+</div>
+
+<div class="verbatim">
+<strong>Операция.</strong> Составной акт: применение навыка (D2) к элементам уровня L, дающее результат. P1 — примитивный акт, не операция; операция всегда составна. <em>Оговорка:</em> «элементы» — TE-имя; «операнд» — в §III.5.
+</div>
+
+<div class="verbatim">
+<strong>Количественное измерение.</strong> Измерение без 0, отражающее количество идентичных концептов-сущностей (экземпляров) или объектов. <em>Оговорка:</em> в чистой TE не формализуется; формализация — в приложениях (TE-MATH). На дне (D6) не используется. Условие жизнеспособности (K-D13) — спецификация уровня, не дно.
+</div>
+
+<div class="verbatim">
+<strong>Макроуровень.</strong> Пространство концепта + инкапсуляция (D5). <em>Примечание:</em> «набор экземпляров» — чтение уровня через его элементы (K-D12), не определение.
+</div>
+
+<div class="verbatim">
+<strong>Перечисляемое измерение.</strong> Концепт в виде перечня уникальных концептов.
+</div>
+
+<div class="verbatim">
+<strong>Агрегат.</strong> Производный концепт-отношение, созданный посредством нормализации одного концепта на другой.
+</div>
+
+<div class="verbatim">
+<strong>Пространство концепта.</strong> Сочетание всех измерений на макроуровне возникновения концепта.
+</div>
+
+<h4>1.1.2. Рабочие термины ядра <span class="badge def">определение</span></h4>
+
+<div class="verbatim">
+<strong>Вердикт.</strong> Результат сравнения на указанном макроуровне и измерении (K-D02, K-D05). Три вида: тождественность, допустимость, истинность.
+</div>
+
+<div class="verbatim">
+<strong>Постановка.</strong> Явное указание макроуровня и измерения сравнения (K-D05).
+</div>
+
+<div class="verbatim">
+<strong>Допустимость.</strong> Наличие измерения и навыка работы с результатом в спецификации уровня (K-T2).
+</div>
+
+<div class="descriptive">
+<strong>Область K-T2.</strong> K-T2 даёт достаточное условие для случая перехода операции с L на M: измерение для результата + навык проецирования вниз. Общее определение допустимости — здесь; K-T2 — его частный случай, не замена.
+</div>
+
+<div class="verbatim">
+<strong>История актов.</strong> Предшествующие акты, породившие промежуточные уровни (K-D04).
+</div>
+
+<div class="verbatim">
+<strong>Изменение.</strong> Разница между состояниями концепта на отсчётах линии жизни (K-D01). Изменение ортогонально измерению, если не имеет компоненты вдоль него (K-D01).
+</div>
+
+<div class="verbatim">
+<strong>Измерение отношения.</strong> Измерение, на котором задано значение (K-D10, K-C08).
+</div>
+
+<div class="verbatim">
+<strong>Интервал.</strong> Промежуток между двумя отсчётами линии жизни (D6, K-D01).
+</div>
+
+<div class="verbatim">
+<strong>Конвенция.</strong> Соглашение спецификации уровня (K-S03 — конвенция маркера; K-D06 — конвенция представителя).
+</div>
+
+<div class="verbatim">
+<strong>Состояние.</strong> Совокупность позиций концепта-сущности на измерениях его уровня в данный отсчёт линии жизни (D6, K-D09).
+</div>
+
+<div class="verbatim">
+<strong>Результат.</strong> Итог операции на уровне L (K-A1, K-A2). Результат определён, если имеет позицию хотя бы в одном измерении L. <em>Оговорка:</em> не путать с «исходом» — исход не результат операции, а результат проекции (K-D15).
+</div>
+
+<div class="verbatim">
+<strong>Параметры.</strong> Позиции концепта-сущности на измерениях уровня. Проверка параметров — K-A2 (рождение измерения при неопределённости), K-D13/K-D14 (наличие проекции), K-A2+ (первичный). <em>K-D03 — определение, как задаётся новое измерение; не проверка.</em>
+</div>
+
+<div class="verbatim">
+<strong>Звено.</strong> Шаг композиции навыков (K-C04).
+</div>
+
+<div class="verbatim">
+<strong>Схлопывание.</strong> Вырождение проекции сегмента на уровень в точку при продолжающейся эволюции (K-D09).
+</div>
+
+<div class="verbatim">
+<strong>Спецификация.</strong> Набор измерений, конвенций и навыков, задающий уровень (K-S01, K-S03, K-T2). Спецификация <strong>описывает</strong> концепт-возможность (тип P2); к уровню первичного применяется вырожденно — P0 неопределённая, спецификации нет (описывать нечего). Условие жизнеспособности (K-D13) входит в спецификацию. <em>Оговорка (2.5.22):</em> «описывает» — мета-языковое отношение спецификации к возможности (не операция TE); «задаётся» в формуле данности (П-5, §2.7) — то же отношение (S-15).
+</div>
+
+<div class="verbatim">
+<strong>Исход.</strong> Состояние как результат проекции обратной ортогональной (K-D15) <em>внутри такта</em>: жизнь (позиция на уровне есть) или смерть (позиции нет). <em>Разведение:</em> проверка — процесс в ортогональном измерении, следа не оставляет; исход — состояние, результат проекции. Не результат операции. Не измерение (D3). Инкапсулированы следствия относительно источников (D5); состав (K-D12) — источники, виден. <strong>Оговорка (2.5.19/2.5.20):</strong> «смерть (позиции нет)» — констатация внешнего учёта; мёртвого состояния нет; после такта концепт-сущности нет; у смерти нет TE-исхода.
+</div>
+
+<div class="verbatim">
+<strong>Величина.</strong> Позиция проекции концепта на измерение (D3); результат проекции, взятый как позиция. Величины сравнимы, если обе определены (K-D05, K-C07). Величина — не количество (O-1).
+</div>
+
+<div class="verbatim">
+<strong>Вверх (к следствиям).</strong> Направление в иерархии макроуровней (D5) от источников к следствиям: от концептов, входящих в состав (K-D12), к концепту, который из них создан. <strong>Из макроуровня следствия не видны</strong> (доступ вверх — нет). <em>Оговорка:</em> не порядок линии (D6). У первичного концепта источников-концептов нет; P0 не является составляющей состава (K-D12), вне иерархии; терминальный родитель (описательно).
+</div>
+
+<div class="verbatim">
+<strong>Вниз (к источникам).</strong> Направление в иерархии макроуровней (D5) от следствий к источникам: от концепта к концептам, входящим в его состав (K-D12), и к концепт-возможности-родителю (P2). <strong>Из макроуровня источники видны</strong> (доступ вниз — да). <em>Оговорка:</em> не порядок линии (D6). У первичного концепта источников-концептов нет; P0 не является составляющей состава (K-D12), вне иерархии; терминальный родитель (описательно).
+</div>
+
+<div class="verbatim">
+<strong>Родитель</strong> (описательное). Концепт-возможность в аспекте порождения: из неё порождаются экземпляры. <em>Не отдельный тип</em>; «много экземпляров» — следствие, не универсальное (P0 — единственный экземпляр). В теле определений K-D — «концепт-возможность»; «родитель» — пояснение, не замена.
+</div>
+
+<div class="verbatim">
+<strong>Предел</strong> (описательное). Терминальный родитель (P0) в аспекте неоперабельности: до него не доходит операция (K-A1). <em>Не отдельный тип</em>; не математический предел (Q-43 не затронут). В K-D12 — в descriptive как пояснение.
+</div>
+
+<div class="verbatim">
+<strong>Наследник</strong> (описательное). Порождённый экземпляр в аспекте линии порождения. <em>Не отдельный тип</em>; употребляется только там, где нужно подчеркнуть единственность вхождения.
+</div>
+
+<h3 id="p1-2">1.2. Принципы (пять) <span class="badge canon">канон</span> <span class="badge princ">принцип</span></h3>
+
+<div class="verbatim">
+<strong>Принцип самоопределения</strong> <span class="badge princ">способность</span>. Любой концепт самоопределяем через нормализацию на себя. Акт (P1) может быть применён к концепту. <em>Оговорка:</em> этот принцип задаёт только способность; существование и линия жизни — в принципе существования; «1» — в K-D10.
+</div>
+
+<div class="verbatim">
+<strong>Принцип существования.</strong> Концепт-сущность (экземпляр) существует, пока выполняется режим его подтипа (P2):
+<ul style="margin:6px 0 0;">
+  <li><strong>Первичный</strong> — пока продолжается стартовая линия (D6). K-D13/K-D14 к нему не применяются: концепт-возможность — P0 (неопределённая), проекция не проверяема.</li>
+  <li><strong>Композиционный</strong> — пока есть проекция на концепт-возможность (K-D13); состав (K-D12) — источник проекции.</li>
+</ul>
+<em>Оговорка:</em> «продолжается» — продолжение серии актов, не течение времени (O-2). Непрерывность серии — <strong>K-T3</strong> (§2.5); субстанциальное чтение отклонено (Q-16(1)).
+</div>
+
+<div class="verbatim">
+<strong>Принцип определения концепта</strong> <span class="badge princ">правило порождения</span>. Новый концепт-сущность может быть определён/создан посредством комбинации иных концептов-сущностей и/или их количества. <em>Оговорка:</em> правило порождения, не механизм; в формальном ядре не формализовано (Q-04). Состав порождённого — K-D12. <em>Оговорка о первом композиционном:</em> первый композиционный — особый случай (K-A2+): первичный + новое измерение; конкретный механизм — в приложении (TE-MATH).
+</div>
+
+<div class="verbatim">
+<strong>Принцип видимости концептов</strong> <span class="badge princ">ограничение</span>. Концепту-сущности доступны концепты обоих типов — концепт-сущность и концепт-возможность (по P2), — принадлежащие макроуровням, на основании которых он создан. Вниз — да; вверх — нет. Каналы доступа: концепт-сущность — состав (K-D12), с позициями (P2; K-A1 — хотя бы в одном измерении); концепт-возможность — спецификация (K-S03, описывает). <em>Оговорка:</em> в формальном ядре — D5.
+</div>
+
+<div class="verbatim">
+<strong>Принцип единственности вхождения</strong> <span class="badge princ">ограничение</span>. Концепт-сущность может входить в состав только одной концепт-сущности. <em>Оговорка:</em> «входит в состав» — K-D12 (направление вниз, D5). Первичный как носитель состава невозможен (K-D11 кат. 1) — следствие определения состава. Смерть наследника (K-D14) состав не меняет (K-D12); повторное вхождение — Q-90 (закрыт). Механизм принципа в ортогональном измерении — TE не рассматривает (Q-89, открыт).
+</div>
+
+<h3 id="p1-3-1">1.3.1. Минимализм TE <span class="badge canon">канон</span> <span class="badge rule-m">правило TE</span></h3>
+
+<div class="verbatim">
+<strong>Правило методологии: минимализм TE.</strong> Новая сущность вводится в TE только если нельзя обойтись существующими. Если нельзя — возможны три исхода:
+<ol style="margin:6px 0 0;">
+  <li>сущность <em>выводится</em> из существующих (следствие);</li>
+  <li>сущность <em>вводится решением</em> автора (с пометкой «решение»);</li>
+  <li>сущность остаётся <em>открытым вопросом</em> Q-N.</li>
+</ol>
+</div>
+
+<h3 id="p1-3-2">1.3.2. Минимализм потребителей <span class="badge canon">канон</span> <span class="badge rule-m">правило TE</span></h3>
+
+<div class="verbatim">
+<strong>Правило методологии: минимализм потребителей.</strong> Прикладное направление <em>не дублирует</em> механизмы TE. Если сущность уже есть в TE — ссылается на неё (K-S01). Если нет — либо <em>выводит её из TE</em>, либо объявляет <em>спецификацией уровня</em>.
+</div>
+
+<h3 id="p1-4">1.4. Решение <span class="badge canon">канон</span> <span class="badge decis">решение</span></h3>
+
+<div class="verbatim">
+<strong>Обрыв регресса.</strong> Регресс оснований обрывается не на внешнем постулате, а на петле: акт самоопределения определяет и сущность, и себя. Рассматриваются три альтернативы — бесконечный регресс, перенос проблемы вверх, самопорождение; TE выбирает третий путь и делает обрыв регресса явным.
+</div>
+
+<p>Это <strong>решение</strong>, не теорема и не принцип. В §IV. «Само» относится к акту: акт определяет и сущность (результат), и себя (первый акт серии). Не «сущность определяет себя».</p>
+
+<!-- === CUT:PART3:END === -->
+</div>
+</body>
+</html>

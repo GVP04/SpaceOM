@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Теория элементарности (TE) — канон, ред. 2.5.23, часть 1</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .proof{background:#f6f9f4;border-left:4px solid #6a9a6a;border-radius:0 6px 6px 0;
+    padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .proof::before{content:"Обоснование";display:block;font-size:.78em;
+    color:#4a7a4a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.def{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.princ{background:#eaf0fa;color:#2a4a8a;border:1px solid #cfe0ee;}
+  .badge.rule-m{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.rule-v{background:#f8f2fa;color:#5a2a8a;border:1px solid #e0cfe0;}
+  .badge.decis{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.hyp{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.closed{background:#f2f2f2;color:#666;border:1px solid #ddd;}
+  .badge.desc{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.wait{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.new{background:#e6f0e6;color:#2a5a2a;border:1px solid #b8d8b8;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  .recnote{background:var(--bad-soft);border:1px solid #f0c8c8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .recnote strong{color:var(--bad);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="title">
+  <h1>Теория элементарности (TE)<br>Канонический документ, ред. 2.5.23</h1>
+  <p class="subtitle">Чистая редакция</p>
+  <div class="meta">
+    Редакция: <strong>2.5.23</strong> · дата: 2026-11-15<br>
+    <strong>Статус:</strong> канон. История 1.1–2.5.22 — в архивных файлах (S-18).<br>
+    <strong>Отклонено (в очереди, не внесено):</strong> §2.7 примечание к «состав / измерение» (снято); K-T6 (не формулируется через существующие термины); протокол «неопределённое измерение»; §2.7 «измерение / линия»; §V «уровень возможности-композита» — снят (предмет закрыт Q-92(2), 2.5.16 — 2б, TE-MATH).<br>
+    Что не входит: TE-MATH, LEMS, TE-UNIVERSE, TE-IT, TE-AI.<br>
+    Имя теории: <strong>Теория элементарности</strong>, TE = Theory of Elementarity.
+  </div>
+</header>
+
+<div class="protocol">
+  <h2>Протокол чтения</h2>
+  <ul style="margin:0;padding-left:22px;">
+    <li><strong>«Самоопределение» = P1 (акт).</strong> Остальные функции — отдельные элементы (см. §0.3.1).</li>
+    <li><strong>«Имя»</strong> — слово, называющее выведенное или аспект, без введения элемента; энтитализации не создаёт; от имени не требуются опоры.</li>
+    <li><strong>P1 — первый акт; первый навык — повторимость P1 (D2);</strong> рождает первое измерение (K-A2+).</li>
+    <li><strong>P2 — два типа:</strong> концепт-возможность (абстрактный; <em>родитель</em> — описательно, в аспекте порождения) и концепт-сущность (экземпляр; два подтипа: первичный / композиционный). «Свободного» концепта-сущности нет.</li>
+    <li><strong>«Существует» в P2, D4, K-D04 — обиходное чтение;</strong> канонический статус концепт-возможности — <strong>данность</strong> (§2.7, решение П-5). Правило чтения — здесь; в §2.7 — пометка к цитате K-D04.</li>
+    <li><strong>Первичный — с неопределённой концепт-возможностью (P0);</strong> проекция не проверяема (P0 неоперабельна).</li>
+    <li><strong>Связь = проекция</strong> (D4, K-D04): композиционный экземпляр проецируется на концепт-возможность-родителя. Для первичного — вырожденно (P0 неоперабельна).</li>
+    <li><strong>Смерть = отсутствие проекции</strong> (K-D13, K-D14); к первичному не применяется (P0 неоперабельна — проекция не проверяема). <strong>Смерть — конец такта:</strong> после такта концепт-сущности нет — без оговорок; мёртвого состояния нет; у смерти нет TE-исхода. «Смерть — исход/состояние» (K-D14, §1.1.2, K-T5) — констатация внешнего учёта.</li>
+    <li><strong>Состав (K-D12)</strong> — факт создания; смерть его не меняет. <strong>Вхождение</strong> — по принципу единственности (§1.2): только одна концепт-сущность. Смерть наследника — K-D14, не замораживает (Q-90).</li>
+    <li><strong>Принцип единственности вхождения (§1.2, пятый).</strong> Концепт-сущность может входить в состав только одной концепт-сущности.</li>
+    <li><strong>«Время»</strong> — не самоопределение; имя счёта актов (D6), O-2 не нарушается. Q-16(2) закрыт (2.5.17).</li>
+    <li><strong>«Отсчёт линии жизни»</strong> — отдельный акт серии (D6).</li>
+    <li><strong>«1»</strong> — значение (K-D10); «позиция» — место на измерении отношения, где значение берётся (не синоним).</li>
+    <li><strong>Линия жизни</strong> — стартовая (D6, начинается с P1); линия концепта — сегмент (K-D12); линия — серия актов, не субстанция (Q-16(1) закрыт).</li>
+    <li><strong>Вверх/вниз</strong> — иерархия макроуровней (D5): вниз — к источникам обоих типов (по P2), видны — состав (K-D12) с позициями (P2; K-A1 — хотя бы в одном измерении), концепт-возможность — спецификация (K-S03); вверх — к следствиям, не видны. Каналы — D5, разведение 4.</li>
+    <li><strong>Данность возможностей</strong> — не ограничена доступом (D5) и уровнем описания (Q-92(2)); доступ ограничивает только концепт-сущности (разведение 4). <strong>Данность — по формуле П-5 (§2.7):</strong> P0 — дана как неопределённая; экземпляр (проекция-связь); спецификация (опора). Спецификация не требует экземпляра. Определение «данность» — §2.7, решение П-5.</li>
+    <li><strong>Проверка параметров → исход</strong> (Q-80). Асимметрия: рождение делает операции возможными, смерть — невозможными. Проверка в P1 — предельный случай (K-A2+).</li>
+    <li><strong>Ортогональное измерение</strong> — одно (K-A3); все проверки и исходы в нём. <strong>Рождение измерения (K-A2) / ортогональное измерение проверки (K-A3)</strong> — разведение §2.7; не тождественны, кроме первого (C9, 2.5.18/2.5.19).</li>
+    <li><strong>Исход</strong> — результат проекции обратной ортогональной (K-D15) <em>внутри такта</em>: состояние в этом измерении (позиция есть — жизнь). <strong>Такт</strong> — <strong>отрезок</strong> серии актов (D6), в котором концепт-сущность существует; между тактами нет ничего; после такта — сущности нет. <em>Оговорка (2.5.20):</em> «интервал» не употребляется — занят §1.1.2.</li>
+    <li><strong>Смерть</strong> — отсутствие проекции на концепт-возможность (K-D13, K-D14); к первичному не применяется (P0 неоперабельна); внешнего акта нет (Q-73); <strong>P0 — вне области смерти: K-D13/K-D14 к P0 не применяются — следствие неоперабельности (тело P0).</strong> <strong>Смерть — конец такта; мёртвого состояния нет; у смерти нет TE-исхода.</strong></li>
+    <li><strong>Операции при смерти</strong> (Q-82): C нет → операции с C <em>невозможны</em>. <em>Оговорка:</em> Q-82 — об операциях с C после такта; проверка внутри такта — K-D13/K-A3, не Q-82.</li>
+    <li><strong>Величина</strong> — результат проекции на измерение, отождествляемый с позицией (§1.1.2); значения равны через совпадение величин (K-D10, K-C07).</li>
+    <li><strong>Измерения</strong> — не смертны (Q-77).</li>
+    <li><strong>Измерение возможностей</strong> — имя ортогонального измерения проверки (K-A3, C9); исход — результат проекции (K-D15) внутри такта; смерть — конец такта; мёртвого состояния нет; у смерти нет TE-исхода (§2.7).</li>
+    <li><strong>«Сингулярность»</strong> — иллюстрация (§III.5), не TE-термин (Q-85).</li>
+    <li><strong>§0.3 — реестр отклонений текущего состояния; история — в архиве.</strong></li>
+    <li><strong>Правила:</strong> S-09–S-18 (полный список — §VI); расширенные — S-11, S-15.</li>
+    <li><strong>§2.5 — теоремы и гипотезы:</strong> K-T1 (гипотеза), K-T2 (теорема), K-T3, K-T4, K-T5. <strong>§2.6 — следствия и выведенные методы.</strong></li>
+  </ul>
+</div>
+
+<nav class="toc">
+  <h2>Содержание</h2>
+  <ol>
+    <li><a href="#p0">§0.1. Назначение и границы</a></li>
+    <li><a href="#p0-2">§0.2. Цель создания TE</a></li>
+    <li><a href="#p0-3">§0.3. Реестр отклонений (текущее состояние)</a></li>
+    <li><a href="#p0-3-1">§0.3.1. Разведения</a></li>
+    <li><a href="#p1">Раздел I. Методология</a></li>
+    <li><a href="#p1-1">1.1. Определения</a></li>
+    <li><a href="#p1-2">1.2. Принципы</a></li>
+    <li><a href="#p1-3-1">1.3.1. Минимализм TE</a></li>
+    <li><a href="#p1-3-2">1.3.2. Минимализм потребителей</a></li>
+    <li><a href="#p1-4">1.4. Решение</a></li>
+    <li><a href="#p2">Раздел II. Формальное ядро</a></li>
+    <li><a href="#p2-1">2.1. Примитивы и допущения</a></li>
+    <li><a href="#p2-2">2.2. Аксиомы</a></li>
+    <li><a href="#p2-3">2.3. Определения</a></li>
+    <li><a href="#p2-4">2.4. Соглашения</a></li>
+    <li><a href="#p2-5">2.5. Теоремы и гипотезы (K-T1…K-T5)</a></li>
+    <li><a href="#p2-6">2.6. Следствия и выведенные методы</a></li>
+    <li><a href="#p2-7">2.7. Различения</a></li>
+    <li><a href="#p3">Раздел III. Интерфейс</a></li>
+    <li><a href="#p4">Раздел IV. Реестр дна</a></li>
+    <li><a href="#p5">Раздел V. Открытые вопросы</a></li>
+    <li><a href="#p6">Раздел VI. Правила развития TE</a></li>
+    <li><a href="#p7">Итог</a></li>
+  </ol>
+</nav>
+
+<h2 class="part" id="p0">§0.1. Назначение и границы <span class="badge desc">описание</span></h2>
+
+<div class="descriptive">
+<strong>Назначение.</strong> TE — методологический инструмент по структурному и иерархическому упорядочиванию единиц и множеств объектов, понятий, навыков и свойств. Создаёт правила и параметры определения макроуровней и путей продвижения по макроуровням. Претендует на универсальность как инструмент; проверка на математике — TE-MATH (приложение); первое испытание — K-T1 (гипотеза, не выполнено). Применение к другим отраслям — программа развития, а не результат.
+</div>
+
+<div class="descriptive">
+<strong>Границы.</strong> TE не содержит прикладных направлений. TE-MATH, LEMS, TE-UNIVERSE, TE-IT, TE-AI — приложения; они опираются на TE, не копируя её (K-S01).
+</div>
+
+<div class="descriptive">
+<strong>TE-UNIVERSE (приложение; не TE).</strong> Цель: описать структуру, в которой (а) есть макроуровень бессмертных концептов; (б) неопределённость порождает измерения постоянно; (в) n-мерность и 3D — спецификация приложения; (г) сводимость к одной линии — через D6 (§2.1). TE не описывает эту структуру; TE-UNIVERSE опирается на ядро TE (K-S01). <strong>Гипотеза генерации (TE-UNIVERSE; не TE):</strong> <em>содержательная</em> неопределённость (<strong>P0 — неопределённая концепт-возможность без спецификации</strong>) не снимается; каждая генерация измерения (K-A2) происходит в акте (P1), который является отсчётом на стартовой линии (D6); линия растёт (K-T4); генерации продолжаются, пока <em>содержательная</em> неопределённость сохраняется (K-T3: нет пропусков). В TE не входит; в TE-UNIVERSE — гипотеза.
+</div>
+
+<div class="descriptive">
+<strong>Имя.</strong> Теория элементарности, TE = Theory of Elementarity.
+</div>
+
+<h2 class="part" id="p0-2">§0.2. Цель создания TE <span class="badge desc">описание</span></h2>
+
+<div class="descriptive">
+<strong>Цель создания TE.</strong> TE создаётся с целью построить механизм, из которого выводится всё остальное: все K-теоремы и K-следствия, все уровни приложений (через K-M1), все спецификации. Цель может быть нереализуема полностью — ограничения формализации, метатеоремы, границы языка. Но она задаёт направление: каждый раз, когда что-то вводится без вывода, цель отодвигается.
+</div>
+
+<!-- === CUT:PART1:END === -->
+</div>
+</body>
+</html>

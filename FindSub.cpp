@@ -15,7 +15,6 @@ UINT DoCalc_1(LPVOID pParam)
 {
 	if (pParam)
 	{
-		int assert_Val = -1;
 		SP_Calc* m_Calc = (SP_Calc*)pParam;
 		{		FILE* ptrFile = nullptr;
 
@@ -25,14 +24,14 @@ UINT DoCalc_1(LPVOID pParam)
 		REPORTER_THREAD_CALC(m_Calc->Group->m_reporter.OPEN();)
 
 		m_Calc->Group->SetCalcState(M_STATE_CALC | M_STATE_READY);
-		m_Calc->Group->ReadSettingsGroup(m_Calc->CalcParams, SGROUP_ALL);
-
+		m_Calc->Group->ReadSettingsGroup(m_Calc->CalcParamsDecoded, SGROUP_ALL);
 
 		if ((m_Calc->OutPutFlags & 0x0001) == 0 || !fopen_s(&ptrFile, "report.txt", "wt"))
 
 			m_Calc->Group->PrepareForCalc(0);
 
-			if (ptrFile && (m_Calc->OutPutFlags & 0x0001)) m_Calc->Group->WriteState(ptrFile, m_Calc->Group->GetCurTime());
+			if (ptrFile && (m_Calc->OutPutFlags & 0x0001))
+				m_Calc->Group->WriteState(ptrFile, m_Calc->Group->GetCurTime());
 
 			m_Calc->Time.FixStartTimeCur();
 			
@@ -54,7 +53,7 @@ UINT DoCalc_1(LPVOID pParam)
 
 						if (ptrFile && (m_Calc->OutPutFlags & 0x0001)) m_Calc->Group->WriteState(ptrFile, 1, 1);
 
-						if (m_Calc->CalcFindSet.StopIF.minRelDist < m_Calc->Stat.Rel_Min.Real_Distance.MMValue)
+						if (m_Calc->CalcFindSet.StopIF.minRelDist < m_Calc->Stat->Rel_Min.Real_Distance.MMValue)
 							m_Calc->Group->ClearCalcState(M_STATE_CALC);
 					}
 					m_Calc->Time.FixEndTimeCur();
@@ -84,7 +83,7 @@ UINT DoCalc_Find(LPVOID pParam)
 		m_Calc->stat = { 0 };
 		m_Calc->curCalc.Group->SetCalcState(M_STATE_CALC);
 
-		m_Calc->curCalc.Group->ReadSettingsGroup(m_Calc->FindParams, SGROUP_ALL);
+		m_Calc->curCalc.Group->ReadSettingsGroup(m_Calc->FindParamsDecoded, SGROUP_ALL);
 
 		m_Calc->curCalc.Group->SetCalcState(M_STATE_READY);
 		m_Calc->curCalc.Time.FixStartTime();
@@ -109,9 +108,7 @@ UINT DoCalc_Find(LPVOID pParam)
 				{
 					m_Calc->curCalc.Group->PrepareForCalc(1);
 
-
-					char* tmppos = tmpOutput;
-					tmppos += sprintf_s(tmpOutput, SPG_TEMPSTRING_LEN - (tmppos - tmpOutput), "Iteration\t%d\tReported\t%d\n", m_Calc->stat.Count, m_Calc->stat.Reported);
+					sprintf_s(tmpOutput, SPG_TEMPSTRING_LEN, "Iteration\t%d\tReported\t%d\n", m_Calc->stat.Count, m_Calc->stat.Reported);
 
 					if (ptrFile && (m_Calc->curCalc.OutPutFlags & 0x0001)) m_Calc->curCalc.Group->WriteState(ptrFile, m_Calc->curCalc.Group->GetCurTime());
 
@@ -124,7 +121,7 @@ UINT DoCalc_Find(LPVOID pParam)
 						&& !(m_Calc->curCalc.Group->GetCalcState() & M_STATE_DO_NEXT)
 
 						&& m_Calc->curCalc.Time.GetStep() < m_Calc->Settings.StopIF.TimeStep
-						&& m_Calc->curCalc.Stat.Rel_Min.Real_Distance.MMValue < m_Calc->Settings.StopIF.minRelDist
+						&& m_Calc->curCalc.Stat->Rel_Min.Real_Distance.MMValue < m_Calc->Settings.StopIF.minRelDist
 						)
 						if (!m_Calc->curCalc.Group->DoPause())
 						{
@@ -136,9 +133,9 @@ UINT DoCalc_Find(LPVOID pParam)
 
 								if (ptrFile && (m_Calc->curCalc.OutPutFlags & 0x0001)) m_Calc->curCalc.Group->WriteState(ptrFile, 1, 1);
 
-								m_Calc->curCalc.Stat.MoveNext();
+								m_Calc->curCalc.Stat->MoveNext();
 
-								if (m_Calc->curCalc.Group->GetCount() > 2 && m_Calc->curCalc.Stat.Rel_Max.Real_Distance.MMValue > m_Calc->Settings.ExcludeDistance)
+								if (m_Calc->curCalc.Group->GetCount() > 2 && m_Calc->curCalc.Stat->Rel_Max.Real_Distance.MMValue > m_Calc->Settings.ExcludeDistance)
 								{
 									int idToExclude = m_Calc->curCalc.Group->GetIdByMaxDistance(m_Calc->Settings.ExcludeDistance);
 									if (idToExclude >= 0)
@@ -277,7 +274,6 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 				SData* StopData_0 = mData->Group->m_Array[0]->GetDataById(StopIdx_0);
 				if (!StopData_0) StopData_0 = mData->Group->m_Array[0]->GetCurData();
 
-				int StartIdx_0 = mData->DrawSet.ViewPoint.StartIdx;
 				int nPoints_0 = mData->DrawSet.ViewPoint.GetCount(StopIdx_0);
 
 				GroupSummaryInfo GrInfo_Cur;
@@ -299,10 +295,12 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 						txtlen = sprintf_s(tmps, 300, "Time = %15.15g  | TimeStep = %15.15g ", StopData_0->TimePoint, mData->Group->m_pCalc->Time.GetStep());
 						TextOutA(hDC, 1, yStart += 20, tmps, txtlen);
 						txtlen = sprintf_s(tmps, 300, "Group Velocity %g | X=%g Y=%g Z=%g", GrInfo_Cur.GroupVelocity, GrInfo_Cur.Speed_3D.X, GrInfo_Cur.Speed_3D.Y, GrInfo_Cur.Speed_3D.Z);
-						TextOutA(hDC, 1, yStart += 20, tmps, txtlen);
+						TextOutA(hDC, 1, yStart += 25, tmps, txtlen);
 						txtlen = sprintf_s(tmps, 300, "Group Accel %g | X=%g Y=%g Z=%g", GrInfo_Cur.Acceleration, GrInfo_Cur.Acceleration_3D.X, GrInfo_Cur.Acceleration_3D.Y, GrInfo_Cur.Acceleration_3D.Z);
 						TextOutA(hDC, 1, yStart += 20, tmps, txtlen);
 						txtlen = sprintf_s(tmps, 300, "Group Pos X=%g Y=%g Z=%g", GrInfo_Cur.Position.X, GrInfo_Cur.Position.Y, GrInfo_Cur.Position.Z);
+						TextOutA(hDC, 1, yStart += 20, tmps, txtlen);
+						txtlen = sprintf_s(tmps, 300, "Extern Acc X=%g Y=%g Z=%g", mData->Group->m_pCalc->ExtConstAcc.X, mData->Group->m_pCalc->ExtConstAcc.Y, mData->Group->m_pCalc->ExtConstAcc.Z);
 						TextOutA(hDC, 1, yStart += 20, tmps, txtlen);
 
 						try
@@ -311,16 +309,19 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 
 							for (int i = 0; i < nTrace; i++, yStart+= 2)
 							{
-								int StopIdx = mData->Group->m_Array[i]->GetCurPos();
+								CSpParticle* pParticle = mData->Group->m_Array[i];
+								int StopIdx = pParticle->GetCurPos();
 								if (StopIdx > mData->DrawSet.ViewPoint.EndIdx) StopIdx = mData->DrawSet.ViewPoint.EndIdx;
 
-								SData* pData = mData->Group->m_Array[i]->GetDataById(StopIdx);
+								SData* pData = pParticle->GetDataById(StopIdx);
 								if (pData == nullptr) pData = &nullData;
 
 								yStart += 20;
 
-								DCMem->SetTextColor(mRGB[i % 16]);
-								txtlen = sprintf_s(tmps, 300, "%cP_%0.2d Velocity", mData->Group->m_Array[i]->GetParticleType() != SP_TYPE_NEGATIVE ? 'N' : 'A', i);
+								DCMem->SetTextColor(pParticle->m_TraceSettings.Normal.Color);
+
+
+								txtlen = sprintf_s(tmps, 300, "%cP_%0.2d Velocity", pParticle->GetParticleType() != SP_TYPE_NEGATIVE ? 'N' : 'A', i);
 								TextOutA(hDC, 1, yStart, tmps, txtlen);
 
 
@@ -330,7 +331,7 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 								TextOutA(hDC, 105, yStart, tmps, txtlen);
 
 
-								DCMem->SetTextColor(mRGB[i % 16]);
+								DCMem->SetTextColor(pParticle->m_TraceSettings.Normal.Color);
 								TextOutA(hDC, 47, yStart += 20, "Density", 7);
 								DCMem->SetTextColor(RGB(0, 0, 0));
 
@@ -344,10 +345,10 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 						}
 
 						txtlen = sprintf_s(tmps, 300, "MIN RELATIVE   Dist_R/P= %g/%g | Velocity = %g", 
-							mData->Group->m_pCalc->Stat.Rel_Min.Real_Distance.MMValue, mData->Group->m_pCalc->Stat.Rel_Min.Phantom_Distance.MMValue, mData->Group->m_pCalc->Stat.Rel_Min.RelVelocity.MMValue);
+							mData->Group->m_pCalc->Stat->Rel_Min.Real_Distance.MMValue, mData->Group->m_pCalc->Stat->Rel_Min.Phantom_Distance.MMValue, mData->Group->m_pCalc->Stat->Rel_Min.RelVelocity.MMValue);
 						yStart += 20;  TextOutA(hDC, 1, yStart, tmps, txtlen);
 						txtlen = sprintf_s(tmps, 300, "MAX RELATIVE   Dist_R/P= %g/%g | Velocity = %g", 
-							mData->Group->m_pCalc->Stat.Rel_Max.Real_Distance.MMValue, mData->Group->m_pCalc->Stat.Rel_Max.Phantom_Distance.MMValue, mData->Group->m_pCalc->Stat.Rel_Max.RelVelocity.MMValue);
+							mData->Group->m_pCalc->Stat->Rel_Max.Real_Distance.MMValue, mData->Group->m_pCalc->Stat->Rel_Max.Phantom_Distance.MMValue, mData->Group->m_pCalc->Stat->Rel_Max.RelVelocity.MMValue);
 						yStart += 20; TextOutA(hDC, 1, yStart, tmps, txtlen);
 					}
 					//Отрисовка параметров группы
@@ -429,8 +430,6 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 					//отрисовка векторов скорости и ускорения 
 					if (mData->DrawSet.ShowSpeedFor || mData->DrawSet.ShowAccFor)
 					{
-						GroupSummaryInfo GrInfo;
-
 						SPos delta = mData->DrawSet.PosMax;
 						delta.MINUS(mData->DrawSet.PosMin);
 						double ArrowsMagn = ((double*)(&delta))[idxCrd1];
@@ -458,20 +457,18 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 
 							if ((mData->DrawSet.ShowItems & Pwr2Id) && ((Pwr2Id & mData->DrawSet.ShowSpeedFor) || (Pwr2Id & mData->DrawSet.ShowAccFor)))
 							{
-								HPEN PenLink = CreatePen(PS_DASH, 1, mRGB[(idParticle + 8) % 16]);
-								SelectObject(hDC, PenLink);
+								HPEN PenLinkVelocity = CreatePen(PS_DASH, 1, pParticle->m_TraceSettings.Velocity.Color);
+								HPEN PenLinkAcc = CreatePen(PS_DASH, 1, pParticle->m_TraceSettings.Acceleration.Color);
 
 								if (mData->DrawSet.nLinks == 0) mData->DrawSet.nLinks = 10;
 
 								int nPoints = mData->DrawSet.ViewPoint.GetCount(pParticle->GetCurPos());
-								int ViewStep = nPoints / mData->DrawSet.nLinks;
-								if (ViewStep < 1) ViewStep = 1;
 								SData nullSData;
 								nullSData.CLEAR();
 
 								for (int LinkNum = 0; LinkNum < mData->DrawSet.nLinks; LinkNum++)
 								{
-									SData* pData = mData->Group->m_Array[idParticle]->GetDataById(arrIdx[LinkNum]);
+									SData* pData = pParticle->GetDataById(arrIdx[LinkNum]);
 
 									int posSX = (int)(mData->DrawSet.m_00_Pos.X + delta00.X + (double)(((double*)(&pData->Position))[idxCrd1] * mData->DrawSet.ViewMltpl));
 									int posSY = (int)(mData->DrawSet.m_00_Pos.Y + delta00.Y + (double)(((double*)(&pData->Position))[idxCrd2] * mData->DrawSet.ViewMltpl));
@@ -483,15 +480,16 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 											if (i == 0)
 											{
 												endPoint = pData->Velocity;
-												//endPoint.ADD(GrInfo.Speed_3D);
 												endPoint.MULT(mData->DrawSet.ViewMltpl);
 												endPoint.ADD(pData->Position);
+												SelectObject(hDC, PenLinkVelocity);
 											}
 											else
 											{
 												endPoint = pData->Accel_2_3D;
 												endPoint.MULT(mData->DrawSet.ViewMltpl * ArrowsMagn);
 												endPoint.ADD(pData->Position);
+												SelectObject(hDC, PenLinkAcc);
 											}
 
 											int posEX = (int)(mData->DrawSet.m_00_Pos.X + delta00.X + (((double*)(&endPoint))[idxCrd1] * mData->DrawSet.ViewMltpl));
@@ -500,14 +498,15 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 											DrawArrow(hDC, posSX, posSY, posEX, posEY, 3);
 										}
 								}
-								DeleteObject(PenLink);
+								DeleteObject(PenLinkAcc);
+								DeleteObject(PenLinkVelocity);
 							}
 						}
 						delete[] arrIdx;
 					}
 
 					//отрисовка связей 
-					if (mData->DrawSet.ShowLinksFrom && mData->DrawSet.ShowLinksTo && mData->DrawSet.nLinks > 2)
+					if ((in_DrawFlags & SP_DRAW_LINKS) && mData->DrawSet.ShowLinksFrom && mData->DrawSet.ShowLinksTo && mData->DrawSet.nLinks > 2)
 					{
 						int EndIdx = mData->DrawSet.ViewPoint.EndIdx;
 						if (EndIdx > mData->Group->m_ParticleInfoArray->GetCurPos())
@@ -529,14 +528,13 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 
 							if ((mData->DrawSet.ShowItems & Pwr2Id) && (Pwr2Id & mData->DrawSet.ShowLinksFrom))
 							{
-								HPEN PenLink = CreatePen(PS_DASHDOTDOT, 1, mRGB[(idParticle + 8) % 16]);
+								HPEN PenLink = CreatePen(PS_DASHDOTDOT, 1, mData->Group->m_Array[idParticle]->m_TraceSettings.PhantomLink.Color);
 								SelectObject(hDC, PenLink);
 
 								for (int LinkToPtr = 0; LinkToPtr < nTrace; LinkToPtr++)
 									if (idParticle != LinkToPtr && ((1 << LinkToPtr) & mData->DrawSet.ShowLinksTo))
 									{
 										double PrevTime = -999999.0;
-										int ParticleType = mData->Group->m_Array[LinkToPtr]->GetParticleType();
 
 										for (int LinkNum = 0; LinkNum < mData->DrawSet.nLinks; LinkNum++)
 										{
@@ -552,6 +550,13 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 													mData->Group->m_Array[LinkToPtr]->FindViewPointByTimeLinear_LE0(VP_Data, *pData, pData->TimePoint, PrevTime);
 												else
 													VP_Data = *mData->Group->m_Array[LinkToPtr]->GetDataById(idMin);
+
+												if (fabs(VP_Data.Position.X) > 1.0e50)
+												{
+													VP_Data.Position.X = pData->Position.X + 1.5;
+													VP_Data.Position.Y = pData->Position.Y + 1.5;
+													VP_Data.Position.Z = pData->Position.Z + 1.5;
+												}
 
 												PrevTime = VP_Data.TimePoint;
 												MoveToEx(hDC, posC1, posC2, nullptr);
@@ -592,17 +597,22 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 						int Pwr2Id = 1 << idParticle;
 						CSpParticle* pParticle = mData->Group->m_Array[idParticle];
 
-						if (nTrace >= 32 || (mData->DrawSet.ShowItems & Pwr2Id))
+						if (idParticle >= 32 || (mData->DrawSet.ShowItems & Pwr2Id))
 						{
-							HPEN PenPtr = CreatePen(PS_SOLID, 1, mRGB[idParticle % 16]);
-							HPEN PenPtrUltimate = ((mData->DrawSet.ShowFlags & SP_DRAW_ULTIMATE)) ? CreatePen(PS_SOLID, 2, mRGB[idParticle % 16]) : NULL;
-							HPEN PenPtrInside = ((mData->DrawSet.ShowFlags & SP_DRAW_INSIDE)) ? CreatePen(PS_SOLID, 2, mRGBDark[idParticle % 16]) : NULL;
+							SDrawTraceSettings& TraceSet = mData->Group->m_Array[idParticle]->m_TraceSettings;
+
+							HPEN PenPtr = CreatePen(TraceSet.Normal.Type, TraceSet.Normal.Width, TraceSet.Normal.Color);
+							HPEN PenPtrUltimate = CreatePen(TraceSet.Slave.Type, TraceSet.Slave.Width, TraceSet.Slave.Color);
+							HPEN PenPtrInside = CreatePen(TraceSet.Inside.Type, TraceSet.Inside.Width, TraceSet.Inside.Color);
+
+							SelectObject(hDC, PenPtr);
 
 							STracePosInfo* PInfoStart = mData->Group->m_ParticleInfoArray->GetDataById(mData->DrawSet.ViewPoint.StartIdx);
 							STracePosInfo* PInfoEnd = mData->Group->m_ParticleInfoArray->GetDataById(mData->DrawSet.ViewPoint.EndIdx);
 							if (!PInfoEnd) PInfoEnd = mData->Group->m_ParticleInfoArray->GetCurData();
 							double deltaT = (PInfoEnd->TimePoint - PInfoStart->TimePoint) * 0.0001220703125; // 0.0001220703125 = 1/ 0x2000 
-
+							if (deltaT < mData->Time.GetMinStep()) 
+								deltaT = mData->Time.GetMinStep();
 							double TimeCur = PInfoStart->TimePoint;
 
 							int CurIdx = pParticle->GetLowIdxByTime(TimeCur);
@@ -614,11 +624,12 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 							int Last1 = -posC1, Last2 = -posC2;
 
 
-							MoveToEx(hDC, posC1 + 2, posC2 + 2, nullptr);
-							LineTo(hDC, posC1 - 2, posC2 + 2);
-							LineTo(hDC, posC1 + 2, posC2 - 2);
-							LineTo(hDC, posC1 - 2, posC2 - 2);
-							LineTo(hDC, posC1 + 2, posC2 + 2);
+							MoveToEx(hDC, posC1 + 4, posC2 + 4, nullptr);
+							LineTo(hDC, posC1 - 4, posC2 + 4);
+							LineTo(hDC, posC1 - 4, posC2 - 4);
+							LineTo(hDC, posC1 + 4, posC2 - 4);
+							LineTo(hDC, posC1 + 4, posC2 + 4);
+							MoveToEx(hDC, posC1, posC2, nullptr);
 
 							int LastID = CurIdx;
 							while (TimeCur < PInfoEnd->TimePoint)
@@ -633,19 +644,12 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 									pDataCur = pParticle->GetDataById(CurIdx);
 									SelectObject(hDC, PenPtr);
 
-									if ((mData->DrawSet.ShowFlags & (SP_DRAW_INSIDE|SP_DRAW_ULTIMATE)))
-									{
+									//ASSERT(pDataCur->Velocity.Z == 0.0 && pDataCur->Position.Z == 0.0 && pDataCur->Accel_2_3D.Z == 0.0 && pDataCur->Jerk_3_3D.Z == 0.0 && pDataCur->Velocity_Linear.Z == 0.0);
 										if ((pDataCur->State & GR_PS_COLLISION_IS_ULTIMATE))
-										{
-											if ((mData->DrawSet.ShowFlags & SP_DRAW_ULTIMATE))
-												SelectObject(hDC, PenPtrUltimate);
-										}
-										else if ((pDataCur->State & GR_PS_COLLISION_IS_INSIDE))
-										{ 
-											if ((mData->DrawSet.ShowFlags & SP_DRAW_INSIDE ))
+											SelectObject(hDC, PenPtrUltimate);
+
+										if ((pDataCur->State & GR_PS_COLLISION_IS_INSIDE))
 												SelectObject(hDC, PenPtrInside);
-										}
-									}
 
 									posC1 = (int)(mData->DrawSet.m_00_Pos.X + delta00.X + (double)(((double*)(&pDataCur->Position))[idxCrd1] * mData->DrawSet.ViewMltpl));
 									posC2 = (int)(mData->DrawSet.m_00_Pos.Y + delta00.Y + (double)(((double*)(&pDataCur->Position))[idxCrd2] * mData->DrawSet.ViewMltpl));
@@ -658,10 +662,71 @@ void PaintTraceToCDC(CDC* DCMem, SP_Calc* mData, int in_DrawFlags, SPos& delta00
 									}
 								}
 							}
-							if (PenPtrInside) DeleteObject(PenPtrInside);
-							if (PenPtrUltimate) DeleteObject(PenPtrUltimate);
+							DeleteObject(PenPtrInside);
+							DeleteObject(PenPtrUltimate);
 							DeleteObject(PenPtr);
 						}
+					}
+
+					//отрисовка трактории группы 
+					if ((in_DrawFlags & SP_DRAW_GROUPTRACE))
+					{
+						CSpParticle* pParticle = mData->Group->m_Array[0];
+
+						SDrawTraceSettings& TraceSet = mData->Group->m_TraceSettings;
+
+						HPEN PenPtr = CreatePen(TraceSet.Normal.Type, TraceSet.Normal.Width, TraceSet.Normal.Color);
+						SelectObject(hDC, PenPtr);
+
+						STracePosInfo* PInfoStart = mData->Group->m_ParticleInfoArray->GetDataById(mData->DrawSet.ViewPoint.StartIdx);
+						STracePosInfo* PInfoEnd = mData->Group->m_ParticleInfoArray->GetDataById(mData->DrawSet.ViewPoint.EndIdx);
+						if (!PInfoEnd) PInfoEnd = mData->Group->m_ParticleInfoArray->GetCurData();
+						double deltaT = (PInfoEnd->TimePoint - PInfoStart->TimePoint) * 0.0001220703125; // 0.0001220703125 = 1/ 0x2000 
+						if (deltaT < mData->Time.GetMinStep())
+							deltaT = mData->Time.GetMinStep();
+						double TimeCur = PInfoStart->TimePoint;
+
+						int CurIdx = pParticle->GetLowIdxByTime(TimeCur);
+
+						GroupSummaryInfo GrInfo;
+						mData->Group->GetGroupSummaryInfo(&GrInfo, CurIdx);
+
+						int posC1 = (int)(mData->DrawSet.m_00_Pos.X + delta00.X + (double)(((double*)(&GrInfo.Position))[idxCrd1] * mData->DrawSet.ViewMltpl));
+						int posC2 = (int)(mData->DrawSet.m_00_Pos.Y + delta00.Y + (double)(((double*)(&GrInfo.Position))[idxCrd2] * mData->DrawSet.ViewMltpl));
+						int Last1 = -posC1, Last2 = -posC2;
+
+						MoveToEx(hDC, posC1 + 4, posC2 + 4, nullptr);
+						LineTo(hDC, posC1 - 4, posC2 + 4);
+						LineTo(hDC, posC1 - 4, posC2 - 4);
+						LineTo(hDC, posC1 + 4, posC2 - 4);
+						LineTo(hDC, posC1 + 4, posC2 + 4);
+						MoveToEx(hDC, posC1, posC2, nullptr);
+
+						int LastID = CurIdx;
+						while (TimeCur < PInfoEnd->TimePoint)
+						{
+							TimeCur += deltaT;
+							if (TimeCur > PInfoEnd->TimePoint) TimeCur = PInfoEnd->TimePoint;
+
+							CurIdx = pParticle->GetLowIdxByTime(TimeCur);
+							if (CurIdx > LastID)
+							{
+								LastID = CurIdx;
+								mData->Group->GetGroupSummaryInfo(&GrInfo, CurIdx);
+								SelectObject(hDC, PenPtr);
+
+								posC1 = (int)(mData->DrawSet.m_00_Pos.X + delta00.X + (double)(((double*)(&GrInfo.Position))[idxCrd1] * mData->DrawSet.ViewMltpl));
+								posC2 = (int)(mData->DrawSet.m_00_Pos.Y + delta00.Y + (double)(((double*)(&GrInfo.Position))[idxCrd2] * mData->DrawSet.ViewMltpl));
+
+								if (posC1 != Last1 || posC2 != Last2)
+								{
+									LineTo(hDC, posC1, posC2);
+									Last1 = posC1;
+									Last2 = posC2;
+								}
+							}
+						}
+						DeleteObject(PenPtr);
 					}
 				}
 			}
@@ -718,8 +783,7 @@ int SaveBitmap(const char* in_FileName, HDC in_hdc, HBITMAP in_hBMP)
 }
 
 
-
-int ReadCalcParam(const char* in_Src, const char* in_Mask, SPos& data, double defValue, int inFlags)
+int ReadCalcParam_(const char* in_Src, const char* in_Mask, SPos& data, double defValue, int inFlags)
 {
 	int ret = 0;
 	const char* pos = in_Src;
@@ -757,6 +821,43 @@ int ReadCalcParam(const char* in_Src, const char* in_Mask, SPos& data, double de
 	return ret;
 }
 
+int ReadCalcParam(const char* in_Src, const char* in_Mask, SPos& data, double defValue, int inFlags)
+{
+	int ret = 0;
+	const char* pos = in_Src;
+
+	if (!(inFlags & READPARAMS_NOT_USE_DEFS))
+		data.X = data.Y = data.Z = defValue;
+
+	size_t len = strlen(in_Mask);
+
+	while (pos && (pos = strstr(pos, in_Mask)))
+	{
+		pos += len;
+		while (*pos == ' ') pos++;
+
+		if (*pos == '=')
+		{
+			data.X = atof(++pos);
+			while (*pos && *pos != ',' && *pos != '\r' && *pos != '\n') pos++;
+
+			if (*pos == ',')
+			{
+				data.Y = atof(++pos);
+
+				while (*pos && *pos != ',' && *pos != '\r' && *pos != '\n') pos++;
+
+				if (*pos == ',')
+					data.Z = atof(++pos);
+			}
+
+			pos = nullptr;
+		}
+	
+	}
+	return ret;
+}
+
 int ReadCalcParam(const char* in_Src, const char* in_Mask, int& data, int defValue, int inFlags)
 {
 	int ret = 0;
@@ -776,6 +877,37 @@ int ReadCalcParam(const char* in_Src, const char* in_Mask, int& data, int defVal
 				if (!(inFlags & READPARAMS_NOT_USE_DEFS)) data = defValue;
 				else data = 0;
 			}
+		}
+	}
+	return ret;
+}
+
+int ReadCalcParam(const char* in_Src, const char* in_Mask, SDrawTraceSettings& data)
+{
+	int ret = 0;
+	const char* pos = in_Src;
+
+	if ((pos = strstr(pos, in_Mask)))
+	{
+		pos++;
+		const char* posEQ = strstr(pos, "=");
+		if (posEQ++)
+		{
+			while (*posEQ == ' ' || *posEQ == '\t') posEQ++;
+			
+			const char* posEnd = posEQ;
+			while (*posEnd && *posEnd != '\r' && *posEnd != '\n')
+				posEnd++;
+
+			char* tmpStr = new char[posEnd - posEQ + 100];
+			char* tmpDst = tmpStr;
+
+			while (*posEQ && *posEQ != '\r' && *posEQ != '\n')
+				*(tmpDst++) = *(posEQ++);
+
+			*tmpDst = 0;
+			data.SET(tmpStr);
+			delete[] tmpStr;
 		}
 	}
 	return ret;

@@ -6,6 +6,13 @@ struct SPos
 	double Y;
 	double Z;
 
+	// ---- КОНТРАКТ АЛИАСИНГА -------------------------------------------------
+	// Для методов вида SET_AS_*(A, B, ...) и ADD_SCALED(D, ...) объекты
+	// *this, A и B не должны совпадать (по ссылке). Нарушение даёт неверный
+	// результат без диагностики: поля перезаписываются по мере вычисления.
+	// -------------------------------------------------------------------------
+
+
 	bool operator==(const SPos& other) const {
 		return X == other.X && Y == other.Y && Z == other.Z;
 	}
@@ -61,10 +68,12 @@ struct SPos
 		return *this;
 	}
 	SPos& operator/=(double other) {
-		double ttt = 1.0 / other;
-		X *= ttt;
-		Y *= ttt;
-		Z *= ttt;
+		if (other != 0.0)
+		{
+			X /= other;
+			Y /= other;
+			Z /= other;
+		}
 		return *this;
 	}
 
@@ -97,6 +106,21 @@ struct SPos
 		Z = in_Vector1.Z + in_Vector2.Z;
 	}
 
+	//суммирует и нормализует результат
+	inline void SET_AS_SUMM_EQ1(const SPos& in_Vector1, const SPos& in_Vector2)
+	{
+		X = in_Vector1.X + in_Vector2.X;
+		Y = in_Vector1.Y + in_Vector2.Y;
+		Z = in_Vector1.Z + in_Vector2.Z;
+		if (X != 0.0 || Y != 0 || Z != 0.0)
+		{
+			double LenPwr2 = 1.0 / sqrt(X * X + Y * Y + Z * Z);
+			X *= LenPwr2;
+			Y *= LenPwr2;
+			Z *= LenPwr2;
+		}
+	}
+
 	void ADD(const double in_Add)
 	{
 		X += in_Add;
@@ -126,6 +150,22 @@ struct SPos
 		Z = in_First.Z - in_Last.Z;
 	}
 
+	void SET_AS_DELTA_LEN1(const SPos& in_First, const SPos& in_Last)
+	{
+		X = in_First.X - in_Last.X;
+		Y = in_First.Y - in_Last.Y;
+		Z = in_First.Z - in_Last.Z;
+
+		double Len = sqrt(X * X + Y * Y + Z * Z);
+		if (Len != 0.0)
+		{
+			Len = 1.0 / Len;
+			X *= Len;
+			Y *= Len;
+			Z *= Len;
+		}
+	}
+
 	void MULT(double in_Mult)
 	{
 		X *= in_Mult;
@@ -140,6 +180,78 @@ struct SPos
 		Z = in_Vector1.Z * in_Mult;
 	}
 
+	// Смещение вдоль направления: *this += Derivative * StepValue
+	inline void ADD_STEP(const SPos& Derivative, double StepValue)
+	{
+		X += Derivative.X * StepValue;
+		Y += Derivative.Y * StepValue;
+		Z += Derivative.Z * StepValue;
+	}
+
+	inline void ADD_STEP(const SPos& Derivative, const SPos& Derivative2, double StepValue)
+	{
+		double mltpl = StepValue * StepValue * 0.5;
+		X += Derivative.X * StepValue + Derivative2.X * mltpl;
+		Y += Derivative.Y * StepValue + Derivative2.Y * mltpl;
+		Z += Derivative.Z * StepValue + Derivative2.Z * mltpl;
+	}
+
+
+	//сделать вектор суммой CurrentValue и произведения Derivative на StepValue
+	inline void SET_AS_EXTRAPOLATED(const SPos& CurrentValue, const SPos& Derivative, double StepValue)
+	{
+		X = CurrentValue.X + Derivative.X * StepValue;
+		Y = CurrentValue.Y + Derivative.Y * StepValue;
+		Z = CurrentValue.Z + Derivative.Z * StepValue;
+	}
+
+	inline void SET_AS_EXTRAPOLATED(const SPos& CurrentValue, const SPos& Derivative, const SPos& Derivative2, double StepValue)
+	{
+		X = CurrentValue.X + Derivative.X * StepValue;
+		Y = CurrentValue.Y + Derivative.Y * StepValue;
+		Z = CurrentValue.Z + Derivative.Z * StepValue;
+		StepValue = StepValue * StepValue * 0.5;
+		X += Derivative2.X * StepValue;
+		Y += Derivative2.Y * StepValue;
+		Z += Derivative2.Z * StepValue;
+	}
+
+	static double Distance(const SPos& From, const SPos& To)
+	{
+		double dX = From.X - To.X;
+		double dY = From.Y - To.Y;
+		double dZ = From.Z - To.Z;
+
+		return sqrt(dX * dX + dY * dY + dZ * dZ);
+	}
+
+	static double DistancePwr2(const SPos& From, const SPos& To)
+	{
+		double dX = From.X - To.X;
+		double dY = From.Y - To.Y;
+		double dZ = From.Z - To.Z;
+
+		return dX * dX + dY * dY + dZ * dZ;
+	}
+
+	double Distance(const SPos &To) const
+	{
+		double dX = X - To.X;
+		double dY = Y - To.Y;
+		double dZ = Z - To.Z;
+
+		return sqrt(dX * dX + dY * dY + dZ * dZ);
+	}
+
+	double DistancePwr2(const SPos& To) const
+	{
+		double dX = X - To.X;
+		double dY = Y - To.Y;
+		double dZ = Z - To.Z;
+
+		return dX * dX + dY * dY + dZ * dZ;
+	}
+
 	void DIV(double in_DIV)
 	{
 		if (in_DIV != 0.0)
@@ -147,6 +259,16 @@ struct SPos
 			X /= in_DIV;
 			Y /= in_DIV;
 			Z /= in_DIV;
+		}
+	}
+	void DIV_FAST(double in_DIV)
+	{
+		if (in_DIV != 0.0)
+		{
+			in_DIV = 1.0 / in_DIV;
+			X *= in_DIV;
+			Y *= in_DIV;
+			Z *= in_DIV;
 		}
 	}
 
@@ -197,6 +319,23 @@ struct SPos
 		X = nX;
 		Y = nY;
 	}
+
+	inline double CROSS_LENGHT(const SPos& in_Vector) const
+	{
+		double nX = Y * in_Vector.Z - Z * in_Vector.Y;
+		double nY = Z * in_Vector.X - X * in_Vector.Z;
+		double nZ = X * in_Vector.Y - Y * in_Vector.X;
+		return sqrt(nX * nX + nY * nY + nZ * nZ);
+	}
+
+	static double CROSS_LENGHT(const SPos& in_Vector1, const SPos& in_Vector2)
+	{
+		double nX = in_Vector1.Y * in_Vector2.Z - in_Vector1.Z * in_Vector2.Y;
+		double nY = in_Vector1.Z * in_Vector2.X - in_Vector1.X * in_Vector2.Z;
+		double nZ = in_Vector1.X * in_Vector2.Y - in_Vector1.Y * in_Vector2.X;
+		return sqrt(nX * nX + nY * nY + nZ * nZ);
+	}
+
 
 	// Векторное произведение
 	SPos GETCROSS(const SPos& in_Vector) const
@@ -295,9 +434,7 @@ struct SPos
 	inline bool IsZero() const { return X == 0.0 && Y == 0.0 && Z == 0.0; }
 	inline bool HaveZero() const { return X == 0.0 || Y == 0.0 || Z == 0.0; }
 	inline double LENPWR3() const { double tmp = LEN();	return tmp * tmp * tmp; }
-	inline bool IsCollinear(const SPos& cmpSPos) const { return Y * cmpSPos.Z - Z * cmpSPos.Y == 0.0 && Z * cmpSPos.X - Z * cmpSPos.Z == 0.0 && X * cmpSPos.Y - Y * cmpSPos.X == 0.0; }
-
-
+	inline bool IsCollinear(const SPos& cmpSPos) const { return Y * cmpSPos.Z - Z * cmpSPos.Y == 0.0 && Z * cmpSPos.X - X * cmpSPos.Z == 0.0 && X * cmpSPos.Y - Y * cmpSPos.X == 0.0; }
 
 
 	static double GetDistance(const SPos& Ptr1, const SPos& Ptr2) { return sqrt(GetDistancePwr2(Ptr1, Ptr2)); }
@@ -367,7 +504,7 @@ struct SPos
 		double curLenPwr2 = LENPWR2();
 		if (in_Limit * in_Limit  < curLenPwr2 && curLenPwr2 > 0.0)
 		{
-			curLenPwr2 = in_Limit / sqrt(curLenPwr2);
+			curLenPwr2 = fabs(in_Limit / sqrt(curLenPwr2));
 			X *= curLenPwr2;
 			Y *= curLenPwr2;
 			Z *= curLenPwr2;
@@ -529,8 +666,21 @@ struct SPos
 
 	double SET_AS_PROJECTION_OF(const SPos &in_SrcVector)
 	{
-		double ret_Dot;
-		MULT((ret_Dot = DOT(in_SrcVector)) / LENPWR2());
+		double ret_Dot = 0.0;
+		double lenPwr2 = LENPWR2();
+
+		if (lenPwr2 != 0.0)
+			MULT((ret_Dot = DOT(in_SrcVector)) / lenPwr2);
+		return ret_Dot;
+	}
+
+	double SET_AS_PROJECTION_ONTO_LINE(const SPos& in_DstVector)
+	{
+		double ret_Dot = DOT(in_DstVector);
+		double lenPwr2 = in_DstVector.LENPWR2();
+
+		if (lenPwr2 != 0.0)
+			SET_AS_MULT(in_DstVector, ret_Dot / lenPwr2);
 		return ret_Dot;
 	}
 
@@ -546,7 +696,10 @@ struct SPos
 	{
 		SPos tmp = *this;
 		double dotRes = DOT(in_SrcVector);
-		tmp.MULT(dotRes / LENPWR2());
+		double lenPwr2 = LENPWR2();
+		
+		if (lenPwr2 != 0.0)
+			tmp.MULT(dotRes / lenPwr2);
 
 		return  dotRes < 0.0 ? -tmp.LEN() : tmp.LEN();
 	}
@@ -564,6 +717,13 @@ struct SPos
 		SET_LENGHT(distance);
 		ADD(pointFrom);
 	}
+	void MOVE_TO_DISTANCE_FROM(const SPos& current, const SPos& pointFrom, double distance)
+	{
+		// Вектор от точки плоскости до проецируемой точки
+		SET_AS_DELTA(current, pointFrom);
+		SET_LENGHT(distance);
+		ADD(pointFrom);
+	}
 
 
 	//сделать проекцией вектора(себя) на плоскость, если вектор и нормаль из одной точки на плоскости
@@ -578,7 +738,18 @@ struct SPos
 			Z -= tmpMltpl * in_PlaneNormal.Z;
 		}
 	}
-	void SET_AS_PROJECTION_ONTO_PLANE(const SPos& in_PlaneNormal, double in_PlaneNormalLenPwr2)
+	void SET_AS_PROJECTION_ONTO_PLANE_POINT(const SPos& in_PlaneNormal)
+	{
+		double LenNormPwr2 = in_PlaneNormal.LENPWR2();
+		if (LenNormPwr2 != 0.0)
+		{
+			double tmpMltpl = DOT(in_PlaneNormal) / LenNormPwr2;
+			X -= tmpMltpl * in_PlaneNormal.X;
+			Y -= tmpMltpl * in_PlaneNormal.Y;
+			Z -= tmpMltpl * in_PlaneNormal.Z;
+		}
+	}
+	void SET_AS_DELTA_TO_PROJECTION_ONTO_PLANE(const SPos& in_PlaneNormal, double in_PlaneNormalLenPwr2)
 	{//3 *+*-   1 /
 		if (in_PlaneNormalLenPwr2 != 0.0)
 		{
@@ -596,7 +767,7 @@ struct SPos
 			Z -= tmpMltpl * in_PlaneNormal.Z;
 	}
 	//сделать проекцией точки на плоскость, если заданы точка на плоскости и нормаль из этой точки
-	void SET_AS_PROJECTION_ONTO_PLANE(const SPos& point, const SPos& planePoint, const SPos& in_PlaneNormal)
+	void SET_AS_DELTA_TO_PROJECTION_ONTO_PLANE(const SPos& point, const SPos& planePoint, const SPos& in_PlaneNormal)
 	{
 		// Вектор от точки плоскости до проецируемой точки
 		*this = point;
@@ -604,7 +775,7 @@ struct SPos
 		SET_AS_PROJECTION_ONTO_PLANE(in_PlaneNormal);
 	}
 
-	double PERIMETR() const
+	[[nodiscard]] double PERIMETR() const
 	{
 		return fabs(X) + fabs(Y) + fabs(Z);
 	}
@@ -618,48 +789,196 @@ struct SPos
 	}
 
 	//сделать прямой, являющейся пересечением двух плоскостей. Нормали из произвольных точек
-	SPos SET_AS_CROSS_OF_PLANES(const SPos& in_PlaneNormal1, const SPos& point1, const SPos& in_PlaneNormal2, const SPos& point2)
+	// Пересечение двух плоскостей: направляющий вектор (this) и точка.
+	// Вырожденность (параллельные плоскости) детектируется по |det|<1e-9
+	// во ВСЕХ трёх вариантах минора — возвращается {0,0,0}, inf невозможен.
+	SPos SET_AS_CROSS_OF_PLANES(const SPos& n1, const SPos& p1, const SPos& n2, const SPos& p2)
 	{
 		SPos intersectionPoint;
-		// Находим направляющий вектор как векторное произведение нормалей
-		SET_AS_CROSS(in_PlaneNormal1, in_PlaneNormal2);
-
+		SET_AS_CROSS(n1, n2);
 		if (!IsZero())
 		{
-			// Решаем систему уравнений для нахождения точки пересечения
-			// Используем метод подстановки
-			double a1 = in_PlaneNormal1.X, b1 = in_PlaneNormal1.Y, c1 = in_PlaneNormal1.Z;
-			double d1 = -in_PlaneNormal1.DOT(point1);
-
-			double a2 = in_PlaneNormal2.X, b2 = in_PlaneNormal2.Y, c2 = in_PlaneNormal2.Z;
-			double d2 = -in_PlaneNormal2.DOT(point2);
-
-			// Находим точку пересечения
-			double det = a1 * b2 - a2 * b1;
-
-			if (fabs(det) < 1.0e-9) {
-				// Если определитель мал, меняем стратегию
-				det = a1 * c2 - a2 * c1;
-				if (fabs(det) < 1.0e-9) {
-					det = b1 * c2 - b2 * c1;
-				}
-			}
-
+			double a1 = n1.X, b1 = n1.Y, c1 = n1.Z, d1 = -n1.DOT(p1);
+			double a2 = n2.X, b2 = n2.Y, c2 = n2.Z, d2 = -n2.DOT(p2);
+			double det = a1 * b2 - a2 * b1;   int sel = 0;
+			if (fabs(det) < 1e-9) { det = a1 * c2 - a2 * c1; sel = 1; }
+			if (fabs(det) < 1e-9) { det = b1 * c2 - b2 * c1; sel = 2; }
+			if (fabs(det) < 1e-9) { intersectionPoint.SET_XYZ_AS(0.0); return intersectionPoint; }
 			det = 1.0 / det;
-			// Вычисляем координаты точки
-			intersectionPoint.X = (b1 * d2 - b2 * d1) * det;
-			intersectionPoint.Y = (a2 * d1 - a1 * d2) * det;
-
-			if (fabs(c1) > fabs(c2)) 
-				intersectionPoint.Z = (d1 - a1 * intersectionPoint.X - b1 * intersectionPoint.Y) / c1;
-			else 
-				intersectionPoint.Z = (d2 - a2 * intersectionPoint.X - b2 * intersectionPoint.Y) / c2;
+			// Плоскости пересекаются по ПРЯМОЙ, точка на ней не единственна.
+			// Выбираем координату по немалому минору, обнуляем её и решаем
+			// систему 2x2 по ОБОИМ уравнениям — точка лежит на обеих плоскостях
+			// автоматически (правая часть системы: n.r = -d).
+			//   sel=0: Z=0, X=(b1*d2 - b2*d1)/det, Y=(a2*d1 - a1*d2)/det
+			//   sel=1: Y=0, X=(c1*d2 - c2*d1)/det, Z=(a2*d1 - a1*d2)/det
+			//   sel=2: X=0, Y=(c1*d2 - c2*d1)/det, Z=(b2*d1 - b1*d2)/det
+			if (sel == 0) {
+				intersectionPoint.X = (b1 * d2 - b2 * d1) * det;
+				intersectionPoint.Y = (a2 * d1 - a1 * d2) * det;
+				intersectionPoint.Z = 0.0;
+			}
+			else if (sel == 1) {
+				intersectionPoint.X = (c1 * d2 - c2 * d1) * det;
+				intersectionPoint.Z = (a2 * d1 - a1 * d2) * det;
+				intersectionPoint.Y = 0.0;
+			}
+			else {
+				intersectionPoint.Y = (c1 * d2 - c2 * d1) * det;
+				intersectionPoint.Z = (b2 * d1 - b1 * d2) * det;
+				intersectionPoint.X = 0.0;
+			}
 		}
 		else
-			intersectionPoint = { 0 };
-
+			intersectionPoint.SET_XYZ_AS(0.0);
 		return intersectionPoint;
+	}
 
+	// ---------------------------------------------------------------------------
+	// Точка, равноудалённая на R от P1 и P2 и ближайшая к P3.
+	//
+	// Геометрия: точки, равноудалённые на R от P1 и P2, образуют окружность —
+	// пересечение двух сфер радиуса R. Её центр — середина отрезка M = (P1+P2)/2,
+	// радиус r = sqrt(R^2 - |P2-P1|^2/4), плоскость перпендикулярна A = P2-P1.
+	// Ближайшая к P3 точка окружности:
+	//     X = M + e_perp * sqrt( (R^2 - |A|^2/4) / |e_perp|^2 ),
+	// где e_perp = (P3 - M) - A * ((P3-M)·A / |A|^2) — компонента (P3-M),
+	// перпендикулярная оси.
+	//
+	// Возврат: 0 — точное решение;
+	//          1 — P1 == P2: вернули ближайшую к P3 точку сферы радиуса R
+	//              вокруг P1 (если и P3 == P1 — произвольную (P1.x+R, P1.y, P1.z));
+	//          2 — решений нет (R < |P2-P1|/2): вернули середину отрезка —
+	//              ближайшую к обеим сферам точку;
+	//          3 — P3 на оси P1P2: все точки окружности равноудалены от P3,
+	//              вернули произвольную.
+	//
+	// Контракт алиасинга: out не совпадает ни с одним из аргументов.
+	// Контракт точности: порог 1e-30 для «совпадающих точек» — при нормированных
+	// данных порядка единицы; для иных масштабов поднять/понизить соответственно.
+	// ---------------------------------------------------------------------------
+	static int SET_AS_EQUIDISTANT2_POINT_NEAR_TO(const SPos& P1, const SPos& P2,	const SPos& P3, double R, SPos& out)
+	{
+		int ret;
+		SPos A; A.SET_AS_DELTA(P2, P1);
+		double A2 = A.LENPWR2();
+
+		if (A2 < 1e-30)
+		{// --- вырождение 1: P1 == P2 ------------------------------------------
+			SPos dir; dir.SET_AS_DELTA(P3, P1);
+			double L2 = dir.LENPWR2();
+			if (L2 < 1e-30) 
+				out.SET(P1.X + R, P1.Y, P1.Z); // и P3 совпадает с P1
+			else
+				out.SET_AS_EXTRAPOLATED(P1, dir, R / sqrt(L2));// ближайшая точка сферы к P3
+			ret = 1;
+		}
+		else
+		{
+			SPos M; M.SET_AS_MIDDLE_POINT(P1, P2);
+			double r2 = R * R - A2 * 0.25;              // квадрат радиуса окружности
+			
+			if (r2 < 0.0) {// --- вырождение 2: сферы не пересекаются ------------------------------
+				out = M;   // ближайшая к обеим сферам точка
+				ret = 2;
+			}
+			else
+			{
+				// Примечание: для строгого «касание — решение» заменить порог на допуск:
+				// if (r2 < -1e-14) { out = M; return 2; }
+				// ... и далее использовать rr = sqrt(max(r2, 0.0)).
+
+				SPos e; e.SET_AS_DELTA(P3, M);
+				e.ADD_STEP(A, -e.DOT(A) / A2);       // e_perp: сняли осевую компоненту
+				double e2 = e.LENPWR2();
+
+				if (e2 < 1e-300) 
+				{// --- вырождение 3: P3 на оси P1P2 -------------------------------------
+					SPos ref;
+					if (fabs(A.X) < 0.9) ref.SET(1.0, 0.0, 0.0);
+					else                 ref.SET(0.0, 1.0, 0.0);
+					SPos n; n.SET_AS_CROSS(ref, A);         // ортогоналим к оси
+					n.NORMALIZE();
+					out = M;
+					out.ADD_STEP(n, sqrt(r2));       // произвольная точка окружности
+					ret = 3;
+				}
+				else
+				{// --- общий случай ------------------------------------------------------
+					out.SET_AS_EXTRAPOLATED(M, e, sqrt(r2 / e2));      // M + e_perp * r/|e_perp|
+					ret = 0;
+				}
+			}
+		}
+		return ret;
+	}
+
+	// ---------------------------------------------------------------------------
+	// Точка, равноудалённая на 1 от P1 и P2 и ближайшая к P3 (специализация R=1).
+	//
+	// Геометрия: пересечение двух сфер радиуса 1 — окружность с центром
+	// M = (P1+P2)/2, радиусом r = sqrt(1 - |A|^2/4), A = P2-P1, в плоскости ⟂ A.
+	// Решение: X = M + e_perp * sqrt( (1 - |A|^2/4) / |e_perp|^2 ).
+	//
+	// Возврат: 0 — точное решение;
+	//          1 — P1 == P2: ближайшая к P3 точка единичной сферы вокруг P1
+	//              (если и P3 == P1 — точка (P1.x+1, P1.y, P1.z));
+	//          2 — решений нет (|P2-P1| > 2): вернули середину отрезка;
+	//          3 — P3 на оси P1P2: любая точка окружности равноудалена, вернули
+	//              произвольную.
+	//
+	// Контракт алиасинга: out не совпадает ни с одним из аргументов.
+	// ---------------------------------------------------------------------------
+	static int SET_AS_EQUIDISTANT2_POINT_NEAR_TO_R1(const SPos& P1, const SPos& P2, const SPos& P3, SPos& out)
+	{
+		int ret;
+		SPos A; A.SET_AS_DELTA(P2, P1);
+		double A2 = A.LENPWR2();
+		
+		if (A2 < 1e-30)
+		{// --- P1 == P2 ---------------------------------------------------------
+			SPos dir; dir.SET_AS_DELTA(P3, P1);
+			double L2 = dir.LENPWR2();
+			if (L2 < 1e-30)
+				out.SET(P1.X + 1.0, P1.Y, P1.Z);
+			else
+				out.SET_AS_EXTRAPOLATED(P1, dir, 1.0 / sqrt(L2));   // нормируем — это и есть R/sqrt(L2)
+			ret = 1;
+		}
+		else
+		{
+			SPos M; M.SET_AS_MIDDLE_POINT(P1, P2);
+			double r2 = 1.0 - A2 * 0.25;                // вместо R*R - A2/4
+
+			if (r2 < 0.0) 
+			{// --- сферы не пересекаются --------------------------------------------
+				out = M;
+				ret = 2;
+			}
+			else
+			{
+				SPos e; e.SET_AS_DELTA(P3, M);
+				e.ADD_STEP(A, -e.DOT(A) / A2);       // e_perp ⟂ оси
+				double e2 = e.LENPWR2();
+
+				if (e2 < 1e-300) 
+				{// --- P3 на оси P1P2 ----------------------------------------------------
+					SPos ref;
+					if (fabs(A.X) < 0.9) ref.SET(1.0, 0.0, 0.0);
+					else                 ref.SET(0.0, 1.0, 0.0);
+					SPos n; n.SET_AS_CROSS(ref, A);
+					n.NORMALIZE();
+					out = M;
+					out.ADD_STEP(n, sqrt(r2));
+					ret = 3;
+				}
+				else
+				{	// --- общий случай ------------------------------------------------------
+					out.SET_AS_EXTRAPOLATED(M, e, sqrt(r2 / e2));
+					ret = 0;
+				}
+			}
+		}
+		return ret;
 	}
 
 	static int PRINT_AS_NULL(char* io_Str, int in_StrLen, int in_ValueDelim = '\t')
@@ -708,6 +1027,7 @@ union SPosUnion
 	SPos posDbl;
 	SPosI64 posInt64;
 };
+
 
 struct SData_SD
 {
@@ -958,7 +1278,7 @@ struct SData
 	{// < 0 сближение
 		double ret = 0.0;
 		SPos distanceVector; distanceVector.SET_AS_DELTA(Ptr2.Position, Ptr1.Position);
-		SPos velocityVector = Ptr2.Velocity; distanceVector.SET_AS_DELTA(Ptr2.Velocity, Ptr1.Velocity);
+		SPos velocityVector; velocityVector.SET_AS_DELTA(Ptr2.Velocity, Ptr1.Velocity);
 
 		ret = distanceVector.GET_PROJECTION_LENGHT_OF(velocityVector);
 		if (isnan(ret)) ret = 0.0;
@@ -987,12 +1307,17 @@ struct SData
 		return ret;
 	}
 
-	double GetRelativeSpeedFromVelocity_Linear(const SData& Ptr1, SPos* const RSpeed3D) const { return  SData::GetRelativeSpeedFromVelocity_Linear(*this, Ptr1, RSpeed3D); }
+	double GetRelativeSpeedFromVelocity_Linear(const SData& Ptr1, SPos* const RSpeed3D) const 
+	{
+		return  SData::GetRelativeSpeedFromVelocity_Linear(*this, Ptr1, RSpeed3D); 
+	}
+
 	static double GetRelativeSpeedFromVelocity_Linear(const SData& Ptr1, const SData& Ptr2, SPos* const RSpeed3D)
 	{// < 0 сближение
 		double ret = 0.0;
 		SPos distanceVector; distanceVector.SET_AS_DELTA(Ptr2.Position, Ptr1.Position);
-		SPos velocityVector = Ptr2.Velocity_Linear; distanceVector.SET_AS_DELTA(Ptr2.Velocity_Linear, Ptr1.Velocity_Linear);
+
+		SPos velocityVector; velocityVector.SET_AS_DELTA(Ptr2.Velocity_Linear, Ptr1.Velocity_Linear);
 
 		ret = distanceVector.GET_PROJECTION_LENGHT_OF(velocityVector);
 		if (isnan(ret)) ret = 0.0;
@@ -1028,9 +1353,7 @@ struct SData
 
 	void LinearMove(double in_Time, int in_ClearFlag = LINEARMOVECLEARFLAG_NONE)
 	{
-		SPos delta = Velocity_Linear;
-		delta.MULT(in_Time);
-		Position.ADD(delta);
+		Position.ADD_STEP(Velocity_Linear, in_Time);
 		TimePoint += in_Time;
 		if (in_ClearFlag)
 		{
@@ -1268,7 +1591,9 @@ struct SData
 #define READPARAMS_NOT_USE_DEFS		0x1
 #define READPARAMS_USE_DEFS			0x0
 
+struct SDrawTraceSettings;
 
 int ReadCalcParam(const char* in_Src, const char* in_Mask, SPos& data, double defValu, int inFlags = READPARAMS_USE_DEFS);
 int ReadCalcParam(const char* in_Src, const char* in_Mask, int& data, int defValue, int inFlags = READPARAMS_USE_DEFS);
 int ReadCalcParam(const char* in_Src, const char* in_Mask, double& data, double defValue, int inFlags = READPARAMS_USE_DEFS);
+int ReadCalcParam(const char* in_Src, const char* in_Mask, SDrawTraceSettings& data);

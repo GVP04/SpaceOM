@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TE-MATH — формальная часть, ред. 0.7-A, часть 3</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+    --math:#4a3a7a; --math-soft:#f0eef8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .placeholder{background:#fbfbf6;border:1px dashed #b8a86a;border-radius:6px;
+    padding:14px 18px;margin:10px 0;font-size:.96em;color:#6a5a1a;}
+  .placeholder::before{content:"Место для ...";display:block;font-size:.78em;
+    color:#8a7a2a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .example{background:#f7f7f2;border:1px dashed #c8b888;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.95em;color:#5a4a1a;}
+  .example::before{content:"Пример структуры (не запись)";display:block;font-size:.78em;
+    color:#8a6a1a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.desc{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.cand{background:#fff3e0;color:#8a5a00;border:1px solid #f0dfb8;}
+  .badge.read{background:#fafaf4;color:#8a7a2a;border:1px solid #d8c888;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  .recnote{background:var(--bad-soft);border:1px solid #f0c8c8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .recnote strong{color:var(--bad);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<!-- === RESUME:PART3:START === -->
+
+<h2 class="part" id="m3">Раздел III. Интерфейс (паспорт понятий и протокол-строки) <span class="badge desc">описание</span></h2>
+
+<h3 id="m3-1">3.1. Паспорт понятий</h3>
+
+<div class="descriptive">
+<strong>Идея (из 0.2).</strong> Каждое утверждение TE-MATH несёт три пометки: (i) канал данности — п.(2) или п.(3); (ii) такт рождения используемых понятий; (iii) режим взгляда — изнутри момента или на линию (разведение 6). Это — рабочий лист синхронизации, не элемент.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> таблица «Понятие → такт рождения → опора». Заполняется по мере работы. Ключевой пункт: понятия поздних тактов (деление, функция, предел) в аргументах о ранних тактах не используются (разведение 6 / протокол-строка).
+</div>
+
+<h3 id="m3-2">3.2. Протокол-строки</h3>
+
+<p>Короткие строки-правила, которые несут текст и на которые ссылаются разведения и протокол чтения. Это — не элементы; здесь — их общий список.</p>
+
+<table>
+  <thead>
+    <tr><th>Протокол-строка</th><th>Опора / источник</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>«Дано» — про возможность; «существует» — про экземпляр.</td><td>Разведение 5; П-5; P2, K-D11</td></tr>
+    <tr><td>«Две бесконечности не отождествляются».</td><td>Разведение 3; D6, K-T3</td></tr>
+    <tr><td>«Два режима взгляда не смешиваются без моста».</td><td>Разведение 6</td></tr>
+    <tr><td>«Внешнее — сравнение, не опора».</td><td>Разведение 7</td></tr>
+    <tr><td>«Данность — по формуле П-5 (§2.7 TE)».</td><td>П-5; §2.7 TE</td></tr>
+    <tr><td>«Такт» и «сегмент» — имена одного объекта в разных аспектах.</td><td>TE, §2.7 (оговорка S-13)</td></tr>
+    <tr><td>«Счёт — порядок актов, не количество».</td><td>D6; O-1</td></tr>
+    <tr><td>«Следствие — состав (K-D12), не уровень» (о доказательстве).</td><td>K-D12; разведение 9</td></tr>
+    <tr><td>«Ёмкость и точность — описательные характеристики носителя, не количество на дне».</td><td>O-1; разведение 8</td></tr>
+  </tbody>
+</table>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> новые протокол-строки по мере работы; каждая — с опорой. При изъятии — запись в §0.3.
+</div>
+
+<h2 class="part" id="m4">Раздел IV. Реестр дна <span class="badge desc">описание</span></h2>
+
+<div class="verbatim">
+<strong>На дне TE-MATH нет собственных элементов.</strong> Дно — дно TE (D6; §IV TE). Аудиты ядра — проверки, не элементы; они могут выявить вопрос к телу TE. Выявленный вопрос — в TE, не в TE-MATH.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> список аудитов ядра (проверки, не элементы) — с результатом. <em>Тело — место для.</em>
+</div>
+
+<div class="example">
+<strong>Аудит 1:</strong> тело K-A2 — сколько рождений измерений на такт. <em>(пример структуры, не запись)</em><br>
+<strong>Аудит 2:</strong> покрывает ли K-D11 запрет подстановки пред-числа в слот операнда (M-Q-02). <em>(пример структуры, не запись)</em>
+</div>
+
+<h2 class="part" id="m5">Раздел V. Открытые вопросы <span class="badge open">открыто</span></h2>
+
+<p>Реестр M-Q-nn: однострочный предмет + статус. Тела — «место для». Навигационная функция — сохраняется.</p>
+
+<table>
+  <thead>
+    <tr><th>M-Q</th><th>Предмет</th><th>Статус</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>M-Q-01</td><td>Нуль против «измерения без 0» (§1.1.1 TE)</td><td>открыт</td></tr>
+    <tr><td>M-Q-02</td><td>Статус пред-числа по K-A1 (операция не определена до встречи?)</td><td>открыт</td></tr>
+    <tr><td>M-Q-03</td><td>Родитель идеи в K-S03 (триада «дана / экземплярна» для маркер-позиций)</td><td>открыт</td></tr>
+    <tr><td>M-Q-04</td><td>K-C09 — редакция B1 (условная) или B3 (кандидат)</td><td>открыт</td></tr>
+    <tr><td>M-Q-05</td><td>Скользящие сегменты: один экземпляр или все?</td><td>открыт</td></tr>
+    <tr><td>M-Q-06</td><td>Маркер-позиции как операнды до «своего счёта»?</td><td>открыт</td></tr>
+    <tr><td>M-Q-07</td><td>Умножение: своя конвенция; место в лестнице. <strong>Кандидат решения</strong> (M-S-02) — не «открыт».</td><td>кандидат решения</td></tr>
+    <tr><td>M-Q-08</td><td>Счёт ↔ количество: конвенция отождествления (линейное / сеточное)</td><td>открыт</td></tr>
+    <tr><td>M-Q-09</td><td>Мост «событие → всеобщность» (от встречи на такте к утверждению о всяком такте)</td><td>открыт</td></tr>
+    <tr><td>M-Q-10</td><td>Доказательство как состав (K-C09 — кандидат B3; перебор не замыкается)</td><td>открыт</td></tr>
+    <tr><td>M-Q-11</td><td>Деление: разбор композита a×b по составу (K-C09 — кандидат B3); «обратная проекция» — отклонено (разведение 5 + дефицит опоры)</td><td>открыт</td></tr>
+    <tr><td>M-Q-12</td><td>Символический слой TE-MATH; внешний файл «Язык TE — области применения» — не приложен</td><td>кандидат решения</td></tr>
+  </tbody>
+</table>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> тела M-Q-nn — «место для»; однострочные предметы и статусы — сохраняются (навигация). При появлении новых M-Q — добавление сюда. Материал к M-Q-05 (скользящие сегменты; «лига» — имя чтения; TE-UNIVERSE — другое приложение, K-S01); к M-Q-07 (M-S-02 — кандидат; знак Ξ — внешний знак, файл языка не приложен); к M-Q-08 (два отождествления — линейное и сеточное; M-S-01 — про первое).
+</div>
+
+<h2 class="part" id="m6">Раздел VI. Правила TE-MATH <span class="badge canon">канон</span></h2>
+
+<div class="verbatim">
+<strong>Правила ведения.</strong> TE-MATH собирается по правилам TE (K-S01; S-09–S-18 наследуются). При исключении — явное объявление. Упоминание, не элемент. Единственный носитель — здесь; в §0.1 и Итоге — отсылка «см. §VI».
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong>
+<ul>
+  <li><strong>Собственные правила TE-MATH</strong> — только если появятся (при исключении из наследования или при специфике уровня). Обозначение собственных правил — при появлении. Тела — «место для».</li>
+  <li><strong>Протокол приёмки:</strong> один шаг — одно изменение; синхронизация правок — сверка паспорта (§III); изъятие термина — запись в §0.3. Это — не элементы, а протокол; тело — «место для».</li>
+</ul>
+</div>
+
+<h2 class="part" id="m7">Итог</h2>
+
+<div class="oknote">
+<strong>Статус версии 0.7-A.</strong> TE-MATH — приложение TE (K-S01), не дублирует ядро. TE-элементы — по ссылке; тела не переписываются. Правила ведения — см. §VI (единственный носитель). Классы TE-MATH: M-S (соглашения, аналог ядерного K-S), M-D (определения, по K-D), M-A (аксиомы, при необходимости), M-T (теоремы/гипотезы, по K-T), M-C (следствия, по K-C), M-Q (вопросы, реестр в §V). Descriptive-блоки: примеры, леммы, подтверждения — без префикса; примеры структуры — с пометкой «не запись». Реестр §0.3 — без префикса. Внешние аксиомы/теоремы — только ссылки по именам, не нумеруются; роль — по разведению 7 (сравнение / опора). <strong>Рабочих M-блоков нет; разведения — исключение (§0.3.1, несут текст, как в §0.3.1 TE).</strong>
+</div>
+
+<div class="recnote">
+<strong>Что остаётся открытым.</strong> Q-89, Q-49, Q-37, Q-43, Q-05, Q-01–Q-04, Q-06–Q-07, Q-33, Q-36, Q-41; Q-93; Q-94. (Q-номера — вопросы TE; см. §V TE.)
+</div>
+
+<div class="note">
+<strong>Кандидаты решения.</strong> M-Q-07 (умножение), M-Q-12 (символический слой).
+</div>
+
+<div class="note">
+<strong>Что дальше.</strong> Формальная часть — полная версия в Markdown (с историей), чистая — HTML (эта). Дальше — документ Б (повествование) и документ В (служебный).
+</div>
+
+<hr class="sep">
+
+<p class="small">
+TE-MATH — формальная часть, чистая версия · приложение TE · опирается на TE (актуальная версия; синхронизация по смыслу) · не входит в чистую TE (K-S01) · LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельно.
+</p>
+
+</div>
+</body>
+</html>

@@ -96,38 +96,35 @@ void CDrawDlg::OnPaint()
 			SDrawSettings oldDrawSet = m_pData->DrawSet;
 
 			SPos TraceSize = { 0 };
-			int BMP_Size = (int) (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y ? m_pData->DrawSet.BMP_Size.Y : m_pData->DrawSet.BMP_Size.X);
+			//int BMP_SizeMin = (int) (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y ? m_pData->DrawSet.BMP_Size.Y : m_pData->DrawSet.BMP_Size.X);
 
 			m_pData->Group->SetViewPoint(m_pData->DrawSet.ViewPoint.TimeInPc, m_pData->DrawSet.ViewPoint.Spread, m_XYZ);
-			m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint.StartIdx, m_pData->DrawSet.ViewPoint.EndIdx);
+			m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint);
 
 			TraceSize.SET_AS_DELTA(m_pData->DrawSet.PosMax, m_pData->DrawSet.PosMin);
 			if (TraceSize.X == 0.0 && TraceSize.Y == 0.0 && TraceSize.Z == 0.0) TraceSize.X = TraceSize.Y = TraceSize.Z = 10.0;
 
-			if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z)
-				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
-			else
-				if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z)
-					m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
-				else
-					m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Z;
+			SPos MgnValue = m_pData->DrawSet.BMP_Size;
+			MgnValue /= TraceSize;
 
-			m_pData->DrawSet.ViewMltpl *= 0.98;
+			m_pData->DrawSet.ViewMltpl = (MgnValue.X <= MgnValue.Y) ? MgnValue.X : MgnValue.Y;
+			if (m_pData->DrawSet.ViewMltpl > MgnValue.Z) m_pData->DrawSet.ViewMltpl = MgnValue.Z;
+
+			//m_pData->DrawSet.ViewMltpl *= 0.98;
 
 			SPos delta00 = { 0 };
 
-			if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
-				delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
-			else
-				delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
+			//if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
+			//	delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
+			//else
+			//	delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
 
 			m_pData->DrawSet.ViewMltpl *= m_pData->DrawSet.ViewMltpl_Ext;
 
 			m_pData->DrawSet.m_00_Pos.X += (m_pData->DrawSet.BMP_Size.X - (m_pData->DrawSet.PosMax.X - m_pData->DrawSet.PosMin.X) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.X * m_pData->DrawSet.ViewMltpl;
 			m_pData->DrawSet.m_00_Pos.Y += (m_pData->DrawSet.BMP_Size.Y - (m_pData->DrawSet.PosMax.Y - m_pData->DrawSet.PosMin.Y) * m_pData->DrawSet.ViewMltpl) * 0.5 - m_pData->DrawSet.PosMin.Y * m_pData->DrawSet.ViewMltpl;
 
-			
-			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | SP_DRAW_CLEARBKG | SP_DRAW_TEXT | SP_DRAW_GROUPINFO, delta00);
+			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | m_pData->DrawSet.iShowFlags, delta00);
 
 			m_pData->DrawSet = oldDrawSet;
 
@@ -540,30 +537,28 @@ int CDrawDlg::SaveImage(const char* in_FileName)
 
 
 		SPos TraceSize = { 0 };
-		int BMP_Size = (int)(m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y ? m_pData->DrawSet.BMP_Size.Y : m_pData->DrawSet.BMP_Size.X);
 
 		m_pData->Group->SetViewPoint(m_pData->DrawSet.ViewPoint.TimeInPc, m_pData->DrawSet.ViewPoint.Spread, m_XYZ);
-		m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint.StartIdx, m_pData->DrawSet.ViewPoint.EndIdx);
+		m_pData->Group->GetMinMaxTracePos(m_pData->DrawSet.PosMin, m_pData->DrawSet.PosMax, m_pData->DrawSet.ViewPoint);
 
 		TraceSize.SET_AS_DELTA(m_pData->DrawSet.PosMax, m_pData->DrawSet.PosMin);
 		if (TraceSize.X == 0.0 && TraceSize.Y == 0.0 && TraceSize.Z == 0.0) TraceSize.X = TraceSize.Y = TraceSize.Z = 10.0;
 
-		if (TraceSize.X > TraceSize.Y && TraceSize.X > TraceSize.Z)
-			m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.X;
-		else
-			if (TraceSize.Y > TraceSize.X && TraceSize.Y > TraceSize.Z)
-				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Y;
-			else
-				m_pData->DrawSet.ViewMltpl = BMP_Size / TraceSize.Z;
+		SPos MgnValue = m_pData->DrawSet.BMP_Size;
+		MgnValue /= TraceSize;
+
+		m_pData->DrawSet.ViewMltpl = (MgnValue.X <= MgnValue.Y) ? MgnValue.X : MgnValue.Y;
+		if (m_pData->DrawSet.ViewMltpl > MgnValue.Z) m_pData->DrawSet.ViewMltpl = MgnValue.Z;
+
 
 		m_pData->DrawSet.ViewMltpl *= 0.98;
 
 		SPos delta00 = { 0 };
 
-		if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
-			delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
-		else
-			delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
+		//if (m_pData->DrawSet.BMP_Size.X > m_pData->DrawSet.BMP_Size.Y)
+		//	delta00.X = m_pData->DrawSet.BMP_Size.X - m_pData->DrawSet.BMP_Size.Y;
+		//else
+		//	delta00.Y = m_pData->DrawSet.BMP_Size.Y - m_pData->DrawSet.BMP_Size.X;
 
 		m_pData->DrawSet.ViewMltpl *= m_pData->DrawSet.ViewMltpl_Ext;
 
@@ -584,7 +579,7 @@ int CDrawDlg::SaveImage(const char* in_FileName)
 			// Select the new bitmap object into the memory device context. 
 			hOldBitmap = (HBITMAP)DCMem.SelectObject(hBitmap);
 
-			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | SP_DRAW_CLEARBKG | SP_DRAW_TEXT | SP_DRAW_GROUPINFO, delta00);
+			PaintTraceToCDC(&DCMem, m_pData, m_XYZ | m_pData->DrawSet.iShowFlags, delta00);
 
 
 			ret = SaveBitmap(in_FileName, DCMem, hBitmap);
@@ -606,10 +601,13 @@ int CDrawDlg::SaveImage(const char* in_FileName)
 void CDrawDlg::OnBnClicked_Save()
 {
 	char fileMane[500];
-	sprintf_s(fileMane, "BMP\\CALC_NP%d_C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_PT%g_Thr%d_%I64d.bmp",
-		m_pData->Group->GetCount(), m_pData->ClassicType, m_pData->AdditiveType,
-		m_pData->WindType, m_pData->DensityCalcType, m_pData->AccCalcType, m_pData->DensityDerivLevel,
-		m_pData->ParentSpaceThickness, m_pData->Group->m_ThreadsCur, GetTickCount64());
+	sprintf_s(fileMane, "BMP\\CALC_Thr%d_%I64d__PCnt0.3%d_NP%d_AP%d__C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_PT%g.bmp",
+		m_pData->Group->m_ThreadsCur, GetTickCount64(),
+		m_pData->Group->GetCount(), m_pData->Group->PartCntr.GetCurrent().GetCount(SP_TYPE_POSITIVE), m_pData->Group->PartCntr.GetCurrent().GetCount(SP_TYPE_NEGATIVE),
+		m_pData->ClassicType, m_pData->AdditiveType, m_pData->WindType, m_pData->DensityCalcType, m_pData->AccCalcType, m_pData->DensityDerivLevel,
+		m_pData->ParentSpaceThickness);
+
+	SaveImage(fileMane);
 }
 
 void CDrawDlg::OnBnClicked_UpLeft()
@@ -681,6 +679,13 @@ void CDrawDlg::OnBnClickedButtonMse()
 			else
 				if (PrevValue == SP_DRAW_PART_ETERNAL) m_XYZ |= SP_DRAW_PART_MAIN;
 
+	char tmpS[8];
+	tmpS[0] = (m_XYZ & SP_DRAW_PART_MAIN) ? 'M' : 'm';
+	tmpS[1] = (m_XYZ & SP_DRAW_PART_SECONDARY) ? 'S' : 's';
+	tmpS[2] = (m_XYZ & SP_DRAW_PART_ETERNAL) ? 'E' : 'e';
+	tmpS[3] = 0;
+	SetDlgItemTextA(m_hWnd, IDC_BUTTON_MSE, tmpS);
+
 	m_uRedrawFlag = 1;
 	OnBnClicked_Center();
 }
@@ -690,12 +695,19 @@ void CDrawDlg::OnBnClickedButtoncmd()
 {
 	if (m_pData && m_pData->Group)
 	{
+		NamedStringArray Presets(m_pData->Group->m_pCalc->CalcParams, "PRESET_", '=');
 		char* tmps = new char[SD_PARAMSLEN];
+		char* tmps2 = new char[SD_PARAMSLEN];
 
-		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDITCMD), tmps, SD_PARAMSLEN);
+		::GetWindowTextA(::GetDlgItem(m_hWnd, IDC_EDITCMD), tmps2, SD_PARAMSLEN);
+		tmps2[SD_PARAMSLEN - 1] = 0;
+		
+		PrepareParamsRecursive(Presets, tmps2, tmps, SD_PARAMSLEN);
+
 		m_pData->Group->Cmd_Add(tmps);
 		m_pData->Group->Cmd_Add("REDRAW");
 		delete [] tmps;
+		delete [] tmps2;
 	}
 }
 

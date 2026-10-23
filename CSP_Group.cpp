@@ -3,6 +3,7 @@
 #include "CSP_Group.h"
 #include "CSpParticle.h"
 #include "CommonFunc.h"
+#include "resource.h" 
 
 int CSP_Group::AssertionVar;
 
@@ -106,8 +107,8 @@ CSP_Group::~CSP_Group()
 
 	if (m_Array)
 	{
-		int m_Count = PartCntr.GetCount();
-		for (int i = 0; i < m_Count; i++)
+		int tmpCount = PartCntr.GetCount();
+		for (int i = 0; i < tmpCount; i++)
 			if (m_Array[i])
 			{
 				delete m_Array[i]; 
@@ -145,9 +146,9 @@ void CSP_Group::CheckThreads()
 {
 	if (m_Thr_Calc)
 	{
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 
-		if (m_Count < m_ThreadsMax) m_ThreadsMax = m_Count;
+		if (tmpCount < m_ThreadsMax) m_ThreadsMax = tmpCount;
 
 		if (m_ThreadsMax >= GR_MAX_THREADS_COUNT) m_ThreadsMax = GR_MAX_THREADS_COUNT;
 		if (m_ThreadsMax < 2) m_ThreadsMax = 0;
@@ -197,9 +198,9 @@ void CSP_Group::Reset()
 
 	if (m_Array)
 	{
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 
-		for (int i = 0; i < m_Count; i++)
+		for (int i = 0; i < tmpCount; i++)
 			if (m_Array[i])
 			{
 				delete m_Array[i];
@@ -245,10 +246,10 @@ void CSP_Group::Reset()
 void CSP_Group::Clear()
 {
 	m_ParticlesState = GR_PS_NORM;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
 	if (m_Array)
-		for (int i = 0; i < m_Count; i++)
+		for (int i = 0; i < tmpCount; i++)
 			if (m_Array[i])
 				m_Array[i]->Clear(SP_CLEAR_SOFT);
 
@@ -266,18 +267,18 @@ void CSP_Group::CalcCountDevider()
 
 int CSP_Group::AddSpParticle(int in_Type, const SData& in_Ptr, SP_Calc* pCalc)
 {
-	int m_Count = PartCntr.GetCount();
-	int ret = m_Count;
+	int tmpCount = PartCntr.GetCount();
+	int ret = tmpCount;
 	
-	if (m_Array && m_Count + 1 < SPG_MAX_COUNT)
+	if (m_Array && tmpCount + 1 < SPG_MAX_COUNT)
 	{
-		if (m_Count + 1 > m_maxCount)
+		if (tmpCount + 1 > m_maxCount)
 		{
 			int newCount = m_maxCount + m_maxCount;
 			if (newCount > SPG_MAX_COUNT) newCount = SPG_MAX_COUNT;
 
 			CSpParticle ** tmp = new CSpParticle* [newCount + 10];
-			CopyMemory(tmp, m_Array, m_Count * sizeof(CSpParticle*));
+			CopyMemory(tmp, m_Array, tmpCount * sizeof(CSpParticle*));
 			delete[] m_Array;
 			m_Array = tmp;
 
@@ -286,11 +287,12 @@ int CSP_Group::AddSpParticle(int in_Type, const SData& in_Ptr, SP_Calc* pCalc)
 			m_maxCount = newCount;
 		}
 
-		if ((m_Array[m_Count] = new CSpParticle(*m_pCalc, in_Type)))
+		if ((m_Array[tmpCount] = new CSpParticle(*m_pCalc, in_Type)))
 		{
 			PartCntr.AddCurrent(in_Type);
-			m_Array[m_Count]->m_pCalc = pCalc;
-			m_Array[m_Count]->SetParticleData(SP_DATA_ALL, in_Ptr);
+			m_Array[tmpCount]->m_pCalc = pCalc;
+			m_Array[tmpCount]->SetParticleData(SP_DATA_ALL, in_Ptr);
+			m_Array[tmpCount]->m_TraceSettings.SET(tmpCount);
 		}
 		CalcCountDevider();
 	}
@@ -300,10 +302,10 @@ int CSP_Group::AddSpParticle(int in_Type, const SData& in_Ptr, SP_Calc* pCalc)
 int CSP_Group::GetMaxTraceId()
 {
 	int ret = 0;
-	int m_Count = PartCntr.GetCount();
-	if (m_Array && m_Count)
+	int tmpCount = PartCntr.GetCount();
+	if (m_Array && tmpCount)
 	{
-		for(int i = 0; i < m_Count; i++)
+		for(int i = 0; i < tmpCount; i++)
 		{
 				int tmp = m_Array[i]->GetCurPos();
 				if (tmp > ret) ret = tmp;
@@ -315,9 +317,9 @@ int CSP_Group::GetMaxTraceId()
 
 int CSP_Group::RemoveSpParticle(int in_Idx)
 {
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
-	if (m_Array && in_Idx >= 0 && in_Idx < m_Count)
+	if (m_Array && in_Idx >= 0 && in_Idx < tmpCount)
 	{
 		int ParticleType = 0;
 		if (m_Array[in_Idx])
@@ -328,7 +330,7 @@ int CSP_Group::RemoveSpParticle(int in_Idx)
 
 		m_Array[in_Idx] = nullptr;
 
-		int MoveCount = m_Count - in_Idx - 1;
+		int MoveCount = tmpCount - in_Idx - 1;
 
 		if (MoveCount > 0)
 		{
@@ -369,73 +371,12 @@ double CSP_Group::GetCurTime()
 {
 	return 	m_pCalc->Time.GetCurTime();
 }
-/*
-int CSP_Group::GetMinMaxData(SData* out_Min, SData* out_Max, SData_SD* out_MinSD, SData_SD* out_MaxSD, int in_NextFlag)
-{
-	int ret = SP_STATE_ERROR_MAIN;
-	SData* pData;
-
-	if (out_Min && out_Max && out_MinSD && out_MaxSD && m_Count && m_Array[0] && (pData = in_NextFlag == 0 ? m_Array[0]->GetCurData() : &m_Array[0]->m_NextData) && pData)
-	{
-		double* pDoubleMin, * pDoubleMax;
-		*out_Min = *pData;
-		*out_Max = *pData;
-		// с 1 потому что проинициализировано выше значением idx = 0
-		for (int i = 1; i < m_Count; i++)
-		{
-			if ((pData = in_NextFlag == 0 ? m_Array[i]->GetCurData() : &m_Array[i]->m_NextData))
-			{
-				pDoubleMin = (double*)out_Min;
-				pDoubleMax = (double*)out_Max;
-
-				double* pCmp = (double*)pData;
-
-				for (int j = 0; j < 13; j++, pDoubleMax++, pDoubleMin++, pCmp++)
-				{
-					double value = fabs(*pCmp);
-					if (value > *pDoubleMax)  *pDoubleMax = value; 
-					if (value < *pDoubleMin)  *pDoubleMin = value; 
-				}
-			}
-		}
-
-		double* pDoubleMinSD, * pDoubleMaxSD;
-		pDoubleMinSD = (double*)out_MinSD;
-		pDoubleMaxSD = (double*)out_MaxSD;
-
-		for (int i = 0; i < 6; i++)
-		{
-			*(pDoubleMinSD++) = 1.0e30;
-			*(pDoubleMaxSD++) = -1.0e30;
-		}
-
-		pDoubleMin = (double*)out_Min;
-		pDoubleMax = (double*)out_Max;
-		pDoubleMinSD = (double*)out_MinSD;
-		pDoubleMaxSD = (double*)out_MaxSD;
-
-		for (int j = 0; j < 4; j++, pDoubleMaxSD++, pDoubleMinSD++)
-			for (int k = 0; k < 3; k++, pDoubleMax++, pDoubleMin++)
-			{
-				if (*pDoubleMax > *pDoubleMaxSD)  *pDoubleMaxSD = *pDoubleMax;
-				if (*pDoubleMin < *pDoubleMinSD)  *pDoubleMinSD = *pDoubleMin;
-			}
-		if (*pDoubleMax > *pDoubleMaxSD)  *pDoubleMaxSD = *pDoubleMax;
-		if (*pDoubleMin < *pDoubleMinSD)  *pDoubleMinSD = *pDoubleMin;
-		pDoubleMax++; pDoubleMin++; pDoubleMaxSD++; pDoubleMinSD++;
-		if (*pDoubleMax > *pDoubleMaxSD)  *pDoubleMaxSD = *pDoubleMax;
-		if (*pDoubleMin < *pDoubleMinSD)  *pDoubleMinSD = *pDoubleMin;
-	}
-
-	return ret;
-}
-*/
 
 void CSP_Group::CollectStat(SP_CalcStat& out_Stat, int in_StatType)
 {
 	if (m_Array)
 	{
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 
 		if ((in_StatType & STAT_TYPE_ALL_DATA))
 		{
@@ -463,7 +404,7 @@ void CSP_Group::CollectStat(SP_CalcStat& out_Stat, int in_StatType)
 				out_Stat.v_Min.TimePoint = SP_MAX_TIME_DISTANCE;
 			}
 
-			for (int i = 0; i < m_Count; i++)
+			for (int i = 0; i < tmpCount; i++)
 			{
 				const SData* pData;
 				switch ((in_StatType & STAT_TYPE_TIMEMASK))
@@ -569,13 +510,13 @@ void CSP_Group::CollectStat(SP_CalcStat& out_Stat, int in_StatType)
 			}
 
 			if ((in_StatType & STAT_TYPE_SETPARTICLE))
-				for (int idx1 = 0; idx1 < m_Count; idx1++)
+				for (int idx1 = 0; idx1 < tmpCount; idx1++)
 					m_Array[idx1]->m_CountRelated = 0;
 
-			for (int idx1 = 0; idx1 < m_Count; idx1++)
+			for (int idx1 = 0; idx1 < tmpCount; idx1++)
 			{
 				SPRelation* curRel = calcRelations + idx1;
-				for (int idx2 = 0; idx2 < m_Count; idx2++, curRel += m_maxCount)
+				for (int idx2 = 0; idx2 < tmpCount; idx2++, curRel += m_maxCount)
 					if (idx1 != idx2)
 					{
 						if ((curRel->State & GR_PS_COLLISION_IS_ULTIMATE) && (in_StatType & STAT_TYPE_SETPARTICLE))
@@ -670,27 +611,27 @@ void CSP_Group::CollectStat(SP_CalcStat& out_Stat, int in_StatType)
 
 void CSP_Group::CollectStat(int in_StatType)
 {
-	if (m_pCalc)	CollectStat(m_pCalc->Stat, in_StatType);
+	if (m_pCalc)	CollectStat(*m_pCalc->Stat, in_StatType);
 }
 
 void CSP_Group::WriteState(FILE* in_Ptr, double in_StateTime)
 {
 	if (in_Ptr)
 	{
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 
-		if (m_Array && m_Count > 0)
+		if (m_Array && tmpCount > 0)
 		{
-			fprintf(in_Ptr, "\nGroup %s\tCount=\t%d\tTime=\t%g\n", m_name, m_Count, m_pCalc->Time.GetCurTime());
+			fprintf(in_Ptr, "\nGroup %s\tCount=\t%d\tTime=\t%g\n", m_name, tmpCount, m_pCalc->Time.GetCurTime());
 
-			for (int i = 0; i < m_Count; i++)
+			for (int i = 0; i < tmpCount; i++)
 			{
 				m_Array[i]->GetStateDescription(m_tmpString, SPG_TEMPSTRING_LEN, in_StateTime);
 				fprintf(in_Ptr, "\t\tSParticle\t%d\t%s\n", i, m_tmpString);
 			}
 		}
 		else
-			fprintf(in_Ptr, "m_Array %p\tCSP_Group.m_Count = %d\n", m_Array, m_Count);
+			fprintf(in_Ptr, "m_Array %p\tCSP_Group.m_Count = %d\n", m_Array, tmpCount);
 	}
 }
 
@@ -698,27 +639,27 @@ void CSP_Group::WriteState(FILE* in_Ptr, int OutputType, int in_nPoints)
 {
 	if (in_Ptr)
 	{
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 
-		if (m_Array  && m_pCalc && m_pCalcFind && m_Count > 0)
+		if (m_Array  && m_pCalc && m_pCalcFind && tmpCount > 0)
 		{
-			fprintf(in_Ptr, "\nGroup %s\tCount=\t%d\tTime=\t%10.10g\tsRandSeed=\t%d\tsStat.Count=\t%d\n", m_name, m_Count, m_pCalc->Time.GetCurTime(), m_pCalcFind->sRandSeed, m_pCalcFind->stat.Count);
+			fprintf(in_Ptr, "\nGroup %s\tCount=\t%d\tTime=\t%10.10g\tsRandSeed=\t%d\tsStat.Count=\t%d\n", m_name, tmpCount, m_pCalc->Time.GetCurTime(), m_pCalcFind->sRandSeed, m_pCalcFind->stat.Count);
 			switch (OutputType)
 			{
 			case 0:
-				for (int i = 0; i < m_Count; i++)
+				for (int i = 0; i < tmpCount; i++)
 				{
 					m_Array[i]->GetStateDescription(m_tmpString, SPG_TEMPSTRING_LEN, in_nPoints);
 					fprintf(in_Ptr, "\tSParticle\t%d\t%s\n", i, m_tmpString);
 				}
 				break;
 			case 1:
-				for (int i = 0; i < m_Count; i++)
+				for (int i = 0; i < tmpCount; i++)
 				{
 					m_Array[i]->GetStateDescription(m_tmpString, SPG_TEMPSTRING_LEN, 1);
 					fprintf(in_Ptr, "\tSParticle\t%d\t%s\n", i, m_tmpString);
 
-					for (int j = 0; j < m_Count; j++)
+					for (int j = 0; j < tmpCount; j++)
 						if (i != j)
 						{
 							SPRelation* tmpRel = m_Relations.GetCurentRelation( i, j );
@@ -735,7 +676,7 @@ void CSP_Group::WriteState(FILE* in_Ptr, int OutputType, int in_nPoints)
 			}
 		}
 		else
-			fprintf(in_Ptr, "m_Array %p\tCSP_Group.m_Count = %d\n", m_Array, m_Count);
+			fprintf(in_Ptr, "m_Array %p\tCSP_Group.m_Count = %d\n", m_Array, tmpCount);
 	}
 }
 
@@ -834,29 +775,29 @@ void CSP_Group::SetViewPointRange(int in_Start, int in_End)
 }
 
 
-void CSP_Group::GetMinMaxTracePos(SPos& min_Pos, SPos& max_Pos, int idx_Start, int idx_End)
+void CSP_Group::GetMinMaxTracePos(SPos& min_Pos, SPos& max_Pos, const ViewPointData& VPData)
 {
 	min_Pos.X = min_Pos.Y = min_Pos.Z = 1.0e30;
 	max_Pos.X = max_Pos.Y = max_Pos.Z = -1.0e30;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
-	for (int i = 0; i < m_Count; i++) 
-		m_Array[i]->GetMinMaxTracePos(min_Pos, max_Pos, idx_Start, idx_End);
+	for (int i = 0; i < tmpCount; i++) 
+		m_Array[i]->GetMinMaxTracePos(min_Pos, max_Pos, VPData.StartIdx, VPData.EndIdx);
 }
 
 int CSP_Group::GetIdByMaxDistance(double in_RelDist)
 {
 	int ret = -1;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
-	if (m_Array && m_Count > 2 && m_Array[0] && m_Array[1])
+	if (m_Array && tmpCount > 2 && m_Array[0] && m_Array[1])
 	{
-		for (int i = 0; i < m_Count && ret < 0; i++)
+		for (int i = 0; i < tmpCount && ret < 0; i++)
 		{
 			int j;
-			for (j = 0; j < m_Count && (i == j || m_Relations.GetCurentRelation( i, j)->DistancePwr1 > in_RelDist); j++);
+			for (j = 0; j < tmpCount && (i == j || m_Relations.GetCurentRelation( i, j)->DistancePwr1 > in_RelDist); j++);
 
-			if (j >= m_Count) 
+			if (j >= tmpCount) 
 				ret = i; 
 		}
 	}
@@ -872,9 +813,9 @@ int CSP_Group::GetGroupSummaryInfo(GroupSummaryInfo* out_Info, int in_IdPos)
 		out_Info->CLEAR();
 		if (m_Array)
 		{
-			int m_Count = PartCntr.GetCount();
+			int tmpCount = PartCntr.GetCount();
 			SData tmpData;
-			for (int i = 0; i < m_Count; i++)
+			for (int i = 0; i < tmpCount; i++)
 			{
 				int IdIten = in_IdPos;
 				if (IdIten < 0) IdIten = m_Array[i]->GetCurPos();
@@ -917,9 +858,9 @@ double CSP_Group::CalcStepUpLimit()
 	double ret = 1.0;
 	int i;
 	//поиск точки перехода с предельной скорости на допредельную
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 	if (m_pCalc->Time.GetCurTime() > 0.0)
-		for (i = 0; i < m_Count; i++)
+		for (i = 0; i < tmpCount; i++)
 		{
 			const SData *cpCurdata = m_Array[i]->GetCurData_C();
 			const SData* cpPrevData = m_Array[i]->GetPrevData_C();
@@ -945,16 +886,16 @@ double CSP_Group::CalcStepUpLimit()
 int CSP_Group::CheckTimes()
 {
 	int ret = 0;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
 
-	for (int i = 1; i < m_Count; i++)
+	for (int i = 1; i < tmpCount; i++)
 	{
 		if (m_Array[i]->GetCurTime() != m_Array[0]->GetCurTime())
 			ASSERT(0);
 	}
 
-	for (int i = 1; i < m_Count; i++)
+	for (int i = 1; i < tmpCount; i++)
 	{
 		if (m_Array[i]->GetNextData().TimePoint != m_Array[0]->GetNextData().TimePoint)
 			ASSERT(0);
@@ -983,8 +924,11 @@ void CSP_Group::SetRelationByUltimate(SData& NextData, const SData& CurData, Rel
 
 		if ((R_Info.RelationNext->State & GR_PS_COLLISION_IS_ULTIMATE))
 		{
-			ASSERT(R_Info.RelationNext->DistancePwr1 >= m_pCalc->Critical.DistanceMinusEps && R_Info.RelationNext->DistancePwr1 <= m_pCalc->Critical.DistancePlusEps);
+			ASSERT(R_Info.RelationNext->DistancePwr1 >= m_pCalc->Critical.DistanceMinusEps -1.0e-12 && R_Info.RelationNext->DistancePwr1 <= m_pCalc->Critical.DistancePlusEps + 1.0e-12);
 			R_Info.RelationNext->DensityAtBasePoint = 0.0;
+			R_Info.RelationNext->DistancePwr1 = m_pCalc->Critical.Distance;
+			R_Info.RelationNext->DistancePwr2 = m_pCalc->Critical.DistancePwr2;
+			R_Info.RelationNext->DistancePwr3 = m_pCalc->Critical.DistancePwr3;
 		}
 		else
 		{
@@ -1014,23 +958,24 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 
 	RelatedParticles* pBSP;
 	const RelatedList* pBSList;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 	out_Data.CLEAR();
 	out_Data.TimePoint = in_NextTime;
 	
-	if (in_IdParticle < m_Count && (pBSP = m_Relations.GetRelated_Current()) && (pBSList = pBSP->GetRelatedListById(in_IdParticle)))
+	if (in_IdParticle < tmpCount && (pBSP = m_Relations.GetRelated_Current()) && (pBSList = pBSP->GetRelatedListById(in_IdParticle)))
 	{
 		const double CriticalSpeedPlusEps = m_pCalc->Critical.SpeedPlusEps;
 		const SData* pCurData = m_Array[in_IdParticle]->GetCurData_C();
 
 		double DeltaT = in_NextTime - pCurData->TimePoint;
+		double DeltaTPwr2 = DeltaT * DeltaT;
 		double TimeOfView = in_NextTime - m_pCalc->Critical.Distance;
-		int nMastersCur = pBSList->nMasters;
+		size_t nMastersCur = pBSList->nMasters;
 		ASSERT(nMastersCur > 0);
-
+		if (in_IdParticle < 0)
+			ASSERT(0);
 		
-		if (nMastersCur == 1) //раздельно значительно иыстрее 
-			//пока предположительно не может быть единственного хозяина AP
+		if (nMastersCur == 1) //раздельно значительно иыстрее 	//пока предположительно не может быть единственного хозяина AP
 		{//////////(nMastersCur == 1)///////////////////////////////////////////////////////////////////////////////////////////
 			RelatedInfo* R_Info = pBSList->List;
 			SPRelation* pRelationNext = R_Info->RelationNext;
@@ -1044,95 +989,57 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 			pRelationNext->ViewParticlePtr->GetPrevDataByTimeLinear(pRelationNext->ViewPointData, pRelationNext->LowIdxOfViewPont_Near, pRelationCurent->LowIdxOfViewPont_Near, TimeOfView);
 			pRelationNext->LastViewPointTime = pRelationCurent->ViewPointData.TimePoint;
 
-			//предварительное перемещение только за счет мастера
-			out_Data.Position = pCurData->Position;
-			//SData tmpSData = out_Data;
-			compute_1_Master_LinearMoveR1_Fast(pRelationCurent->ViewPointData, out_Data, DeltaT);		//перемещение + текущая позиция
-			//compute_1_Master_LinearMoveR1_Fast(pRelationCurent->ViewPointData, out_Data, DeltaT);		//перемещение + текущая позиция
-			//compute_1_Master_LinearMoveR1_Fine(pRelationCurent->ViewPointData, tmpSData, DeltaT);		//перемещение + текущая позиция
+			if ((R_Info->State & GR_PS_COLLISION_EXPELLED))
+			{ //AP
+				out_Data.Velocity.SET_AS_DELTA(pCurData->Position, pRelationCurent->ViewPointData.Position);
 
-			SPos DistCur; DistCur.SET_AS_DELTA(pCurData->Position, pRelationCurent->ViewPointData.Position);
-			SPos DistNxt; DistNxt.SET_AS_DELTA(out_Data.Position, pRelationNext->ViewPointData.Position);
-			SPos DistDlt; DistDlt.SET_AS_DELTA(DistNxt, DistCur);
-			SPos DistCurNext; DistCurNext.SET_AS_DELTA(out_Data.Position, pCurData->Position);
-			SPos DistRelCurNext; DistRelCurNext.SET_AS_DELTA(pRelationNext->ViewPointData.Position, pRelationCurent->ViewPointData.Position);
+				//Velocity_Linear == 0 ????????
+				if (out_Data.Velocity.DOT(pRelationCurent->ViewPointData.Velocity_Linear) < 0) out_Data.Velocity.INVERT();
 
-			ASSERT(out_Data.AbsSpeed <= m_pCalc->Critical.Speed);
+				out_Data.Velocity.SET_LENGHT(m_pCalc->Critical.Speed);
 
-			if (out_Data.AbsSpeed < m_pCalc->Critical.SpeedMinusEps)
-			{//учет стремлений от не хозяев, если скорость от хозяина предельная, то воздействие иных невозможно
-				if (m_Count > 2)
-				{
-					//это перемещение от мастера
-					SPos Deltamove; Deltamove.SET_AS_DELTA(out_Data.Position, pCurData->Position);
-					double moveLenght = out_Data.AbsSpeed * DeltaT; 
-					RelationAndRelated* SelfRel = (RelationAndRelated*)m_Relations.GetCurentRelation(in_IdParticle, in_IdParticle);
-					SData ByNormal;
-					ByNormal.CLEAR();
-					ByNormal.Accel_2_3D = SelfRel->AsSelf.ByNormalData.Accel_2_3D;
-					ASSERT(fabs(ByNormal.Accel_2_3D.X) < SP_MAX_TIME_DISTANCE);
+				out_Data.Accel_2_3D = { 0 };
+				out_Data.Jerk_3_3D = { 0 };
+				out_Data.AbsSpeed = 1.0;
+				out_Data.Velocity_Linear = out_Data.Velocity;
+				out_Data.Position.SET_AS_EXTRAPOLATED(pCurData->Position, out_Data.Velocity_Linear, DeltaT);
 
-					SData SelfMove;
-					CSpParticle::ItgrlFull(SelfMove, ByNormal, DeltaT, *m_pCalc, nullptr, ITGL_CALC_USELINEAR);
-					if (SelfMove.Position.PERIMETR() > scalbn(moveLenght, -24)) //в пределах точности результата
-					{
-						SPos DIrectionStartVector = SelfMove.Position;
-						DIrectionStartVector.SET_AS_PROJECTION_ONTO_PLANE(out_Data.Velocity);
+				if (!m_pCalc->Time.IsMinimalStep())
+					*out_KeyPoint = pCurData->TimePoint + m_pCalc->Time.GetMinStep();
 
-						if (DIrectionStartVector.PERIMETR() > scalbn(moveLenght, -24))
-						{
-							double MaxPossibleMovePwr2 = m_pCalc->Critical.SpeedPwr2 * DeltaT * DeltaT;
-							double MasterMovePwr2 = Deltamove.LENPWR2();
+				pRelationNext->State &= ~GR_PS_COLLISION_IS_ULTIMATE;//исключение из хозяев 
+				out_Data.TimePoint = in_NextTime;
 
-							if (MaxPossibleMovePwr2 > MasterMovePwr2)
-							{
-								double maxSelfMove = sqrt(MaxPossibleMovePwr2 - MasterMovePwr2);
-
-								if (DIrectionStartVector.LEN() > maxSelfMove)
-									DIrectionStartVector.SET_LENGHT(maxSelfMove);
-
-								//финальная скорость
-								out_Data.Position += DIrectionStartVector;
-								DIrectionStartVector /= DeltaT;
-								out_Data.Velocity += DIrectionStartVector;
-								out_Data.AbsSpeed = out_Data.Velocity.LEN();
-								if (out_Data.AbsSpeed > m_pCalc->Critical.Speed)
-								{
-									out_Data.AbsSpeed = m_pCalc->Critical.Speed;
-									out_Data.Velocity.SET_LENGHT_TO_1();
-								}
-								out_Data.Velocity_Linear = out_Data.Velocity;
-							}
-						}
-					}
-				}
+				SetRelationByUltimate(out_Data, *pCurData, *R_Info);
+				out_Data.State |= pRelationNext->State;
 			}
+			else
+			{//NP
+				PhantomMaster_1NP PhantomAsMaster;
 
-			ASSERT(out_Data.AbsSpeed <= m_pCalc->Critical.Speed);
+				PhantomAsMaster.dt = DeltaT;
+				PhantomAsMaster.substeps = 1;
+				PhantomAsMaster.PhantomAtT0 = pRelationCurent->ViewPointData.Position;
+				PhantomAsMaster.PhantomVelocity = pRelationCurent->ViewPointData.Velocity_Linear;
+				PhantomAsMaster.ParticleAtT0 = pCurData->Position;
+				PhantomAsMaster.ParticleVelocityAtT0 = pCurData->Velocity_Linear;
+				PhantomAsMaster.ExternAcc = ((RelationAndRelated*)m_Relations.GetCurentRelation(in_IdParticle, in_IdParticle))->AsSelf.ByNormalData.Accel_2_3D;
+				
+				compute_1NP_MasterLinearStep( PhantomAsMaster, out_Data.Position, out_Data.Velocity);
+				out_Data.AbsSpeed = out_Data.Velocity.LEN();
+				ASSERT(out_Data.AbsSpeed <= m_pCalc->Critical.Speed);
 
-			//расчет relation 
-			//установка вектора дистанции
-			pRelationNext->Distance_3D.SET_AS_DELTA(out_Data.Position, pRelationNext->ViewPointData.Position);
-			pRelationNext->Distance_3D.SET_LENGHT(m_pCalc->Critical.Distance);
+				///позицию жестко на критическом расстоянии 
+				SPos tmp; tmp.SET_AS_DELTA(out_Data.Position, pRelationNext->ViewPointData.Position);
+				double dTmp = tmp.LEN();
+				ASSERT(dTmp == m_pCalc->Critical.Distance);
+				tmp.SET_AS_DELTA(out_Data.Position, pCurData->Position);
+				ASSERT(out_Data.Position.LEN() <= DeltaT);
 
-			//установка дистанции
-			pRelationNext->DistancePwr1 = m_pCalc->Critical.Distance;
-			pRelationNext->DistancePwr2 = m_pCalc->Critical.DistancePwr2;
-			pRelationNext->DistancePwr3 = m_pCalc->Critical.DistancePwr3;
-
-			///позицию жестко на критическом расстоянии 
-			out_Data.Position = pRelationNext->ViewPointData.Position;
-			out_Data.Position += pRelationNext->Distance_3D;
-
-
-			//итоговая относительная скорость
-			pRelationNext->RelativeSpeedAbs = fabs(pRelationNext->RelativeSpeed = SData::GetRelativeSpeedFromVelocity_Linear(pRelationNext->ViewPointData, out_Data, &pRelationNext->RelativeVelocity_3D));
-			pRelationNext->Wind_3D = { 0 };
-
-			//итоговая реальная скорость
-			pRelationNext->RealDistancePwr1 = pCurData->Position.GetDistance(pRelationNext->ViewParticlePtr->GetCurPosition());
-			pRelationNext->RealRelativeSpeed = SData::GetRelativeSpeedFromVelocity_Linear(*pCurData, *pRelationNext->ViewParticlePtr->GetCurData_C(), NULL);
-
+				out_Data.Velocity_Linear = out_Data.Velocity;
+				SetRelationByUltimate(out_Data, *pCurData, pBSList->List[0]);
+				out_Data.State |= pRelationNext->State;
+			}
 		}//////////////(nMastersCur == 1)///////////////////////////////////////////////////////////////////////////////////////
 		else if (nMastersCur == 2) 
 		{//////////////(nMastersCur == 2)///////////////////////////////////////////////////////////////////////////////////////
@@ -1175,62 +1082,72 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 			pRelationNext1->ViewParticlePtr->GetPrevDataByTimeLinear(pRelationNext1->ViewPointData, pRelationNext1->LowIdxOfViewPont_Near, pRelationCurent1->LowIdxOfViewPont_Near, TimeOfView);
 			pRelationNext1->LastViewPointTime = pRelationCurent1->ViewPointData.TimePoint;
 
-			out_Data.Position = pCurData->Position;
-
 			int ComputeResult;
 
 			switch (typeOfCombination)
 			{
 			case 0://2NP
-				ComputeResult = compute_2NP_master_LinearMove_R1(pRelationCurent0->ViewPointData, pRelationCurent1->ViewPointData, pRelationNext0->ViewPointData, pRelationNext1->ViewPointData, out_Data, DeltaT);
+				ComputeResult = compute_2NP_master_LinearMove_R1(pRelationCurent0->ViewPointData, pRelationCurent1->ViewPointData, pRelationNext0->ViewPointData, pRelationNext1->ViewPointData, *pCurData, out_Data, DeltaT);
+				if (out_Data.AbsSpeed < m_pCalc->Critical.SpeedMinusEps)
+				{//учет стремлений от не хозяев. Для двух хозяев одна степень свободы. Вырожденные случаи с двумя степенями свободы можно игнорировать
+					// Строим два вектора в плоскости
+					SPos Movement; Movement.SET_AS_DELTA(out_Data.Position, pCurData->Position);
+					double MoveLenPwr2 = Movement.LENPWR2();
+					if (MoveLenPwr2 < DeltaTPwr2)
+					{
+						SPos AB; AB.SET_AS_DELTA(pRelationNext0->ViewPointData.Position, out_Data.Position);
+						SPos MoveLine; MoveLine.SET_AS_DELTA(pRelationNext1->ViewPointData.Position, out_Data.Position);
+						MoveLine.CROSS(AB);
+
+
+						SPos FrgnAcc = ((RelationAndRelated*)m_Relations.GetCurentRelation(in_IdParticle, in_IdParticle))->AsSelf.ByNormalData.Accel_2_3D;
+						FrgnAcc.SET_AS_PROJECTION_ONTO_LINE(MoveLine);
+						SPos FrgnVelocity = pCurData->Velocity_Linear;
+						FrgnVelocity.SET_AS_PROJECTION_ONTO_LINE(MoveLine);
+
+						//с учетом СТО итоговый вектор нормируется к 1 при неизменном векторе от мастера
+						SPos FrgnNewPos = { 0 };
+						FrgnNewPos.ADD_STEP(FrgnVelocity, FrgnAcc, DeltaT);
+
+						SPos tmp; tmp.SET_AS_SUMM(Movement, FrgnNewPos);
+						if (tmp.LENPWR2() > DeltaTPwr2)
+							FrgnNewPos.SET_LENGHT(sqrt(DeltaTPwr2 - Movement.LENPWR2()));
+
+						out_Data.Position += FrgnNewPos;
+						MoveToClosestEequiDistantPoint_R1_FAST(pRelationNext0->ViewPointData.Position, pRelationNext1->ViewPointData.Position, out_Data.Position);
+
+						Movement.SET_AS_DELTA(out_Data.Position, pCurData->Position);
+
+						//это конечно усредненно и с опозданием на полшага
+						out_Data.Velocity.SET_AS_MULT(Movement, 1.0 / DeltaT);
+						out_Data.Velocity_Linear = out_Data.Velocity;
+						out_Data.Accel_2_3D = { 0 };
+						out_Data.AbsSpeed = out_Data.Velocity.LEN();
+					}
+				}
 				break;
 			case 1://NP+AP
-				ComputeResult = compute_NPAP_master_LinearMove(pRelationCurent0->ViewPointData, pRelationCurent1->ViewPointData, out_Data, DeltaT);
+				ComputeResult = compute_NPAP_master_LinearMove(pRelationCurent0->ViewPointData, pRelationNext0->ViewPointData, pRelationCurent1->ViewPointData, *pCurData, out_Data, DeltaT);
 				break;
 			case 2://2AP
-				ComputeResult = compute_2AP_master_Motion(pRelationCurent0->ViewPointData, pRelationCurent1->ViewPointData, out_Data, DeltaT);
+				ComputeResult = compute_2AP_master_Motion(pRelationCurent0->ViewPointData, pRelationCurent1->ViewPointData, *pCurData, out_Data, DeltaT);
+				if (out_Data.AbsSpeed == 0.0)
+				{
+					//настолько невероятно, что не имеет смысла реализовывать учет внешнего стремления
+					;
+				}
 				break;
 			}
 
 			if ((ComputeResult & 0x11))
 			{
-				*out_KeyPointTmp = pCurData->TimePoint + m_pCalc->Time.GetMinStep();
+				if (!m_pCalc->Time.IsMinimalStep())
+					*out_KeyPointTmp = pCurData->TimePoint + m_pCalc->Time.GetMinStep();
 
 				if ((ComputeResult & 0x01))
 					pRelationNext0->State &= ~GR_PS_COLLISION_IS_ULTIMATE;//исключение из хозяев 
 				if ((ComputeResult & 0x10))
 					pRelationNext1->State &= ~GR_PS_COLLISION_IS_ULTIMATE;//исключение из хозяев 
-			}
-
-			if (out_Data.AbsSpeed < m_pCalc->Critical.SpeedMinusEps)
-			{//учет стремлений от не хозяев. Продположительно, при максимальной скорости влияние от нехозяев ничтожно. Для двух хозяев одна степень свободы. Вырожденные случаи с двумя степенями свободы можно игнорировать
-				RelationAndRelated* SelfRel = (RelationAndRelated*)m_Relations.GetCurentRelation(in_IdParticle, in_IdParticle);
-				SData ByNormal;
-				ByNormal.CLEAR();
-				ByNormal.Accel_2_3D = SelfRel->AsSelf.ByNormalData.Accel_2_3D;
-				ASSERT(fabs(ByNormal.Accel_2_3D.X) < SP_MAX_TIME_DISTANCE);
-
-				SData SelfMove;
-				CSpParticle::ItgrlFull(SelfMove, ByNormal, DeltaT, *m_pCalc, nullptr, ITGL_CALC_USELINEAR);
-
-				if (SelfMove.Position.LEN() > scalbn(out_Data.AbsSpeed * DeltaT, -36)) //SelfMove в границах точности out_Data
-				{
-					//с учетом специфики, влияние по вектору ортогональному к плоскости единой для всех частиц
-					SPos SelfDirection; 
-					SelfDirection.SET_AS_NORMAL_TO_PLANE_FROM_0(pRelationCurent0->ViewPointData.Position, pRelationCurent1->ViewPointData.Position, pCurData->Position);
-					SelfDirection.SET_AS_PROJECTION_OF(SelfMove.Position);
-
-					double maxSelfPwr2 = m_pCalc->Critical.SpeedPwr2 * DeltaT * DeltaT - out_Data.Position.LENPWR2();
-					if (SelfDirection.LENPWR2() > maxSelfPwr2)
-						SelfDirection.SET_LENGHT(sqrt(maxSelfPwr2));
-
-					out_Data.Position += SelfDirection;
-
-					out_Data.Velocity = out_Data.Position;
-					out_Data.Velocity /= DeltaT;
-					out_Data.AbsSpeed = out_Data.Velocity.LEN();
-					out_Data.Velocity_Linear = out_Data.Velocity;
-				}
 			}
 
 			if (out_Data.AbsSpeed > m_pCalc->Critical.Speed)
@@ -1239,8 +1156,9 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 					out_Data.AbsSpeed = m_pCalc->Critical.Speed;
 				else
 				{
-					ASSERT(0);
+					//ASSERT(0);
 					out_Data.AbsSpeed = m_pCalc->Critical.Speed;
+					out_Data.Velocity.NORMALIZE();
 				}
 				out_Data.Velocity_Linear = out_Data.Velocity;
 			}
@@ -1256,7 +1174,6 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 		}
 		else
 		{//////////////(nMastersCur > 2)///////////////////////////////////////////////////////////////////////////////////////
-			int nMastersNext = nMastersCur;
 			ASSERT(nMastersCur < 3);
 			double SpedOnDirection[10];
 			double tmp_KP = in_NextTime;
@@ -1333,7 +1250,7 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 				}
 
 			//определение начальной скорости движения
-			double maxSpeed = 0, midSpeed = 0.0;
+			double maxSpeed = 0.0;
 			int nMoveMasters = 0;
 
 			for (int i = 0; i < nMastersCur; i++)
@@ -1345,7 +1262,6 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 					if (curSpeed < 1.0e-14) SpedOnDirection[i] = 0.0;
 					else
 					{
-						midSpeed += curSpeed;
 						nMoveMasters++;
 						if (curSpeed > maxSpeed) maxSpeed = curSpeed;
 						SpedOnDirection[i] = curSpeed;
@@ -1355,7 +1271,6 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 					SpedOnDirection[i] = 0.0;
 			}
 
-			if (nMoveMasters) midSpeed /= (double)nMoveMasters;
 
 			int nSize = 2;
 
@@ -1366,13 +1281,11 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 				{
 					if (curSpeed > CriticalSpeedPlusEps)
 					{
-						nMastersNext--;
 						pBSList->List[i].RelationNext->State &= ~GR_PS_COLLISION_IS_ULTIMATE;//исключение из хозяев
 					}
 				}
 				else if (curSpeed < -1.0e-14)
 				{
-					nMastersNext--;
 					pBSList->List[i].RelationNext->State &= ~GR_PS_COLLISION_IS_ULTIMATE;//исключение из хозяев
 				}
 			}
@@ -1386,7 +1299,7 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 			double moveLenghtTmp = maxSpeed * DeltaT;
 			out_Data.Position.SET_LENGHT(moveLenghtTmp);
 
-			if (maxSpeed < m_pCalc->Critical.Speed && m_Count > nMastersCur + 1)
+			if (maxSpeed < m_pCalc->Critical.Speed && tmpCount > nMastersCur + 1)
 			{//учет стремлений от не хозяев
 				RelationAndRelated* SelfRel = (RelationAndRelated*)m_Relations.GetCurentRelation(in_IdParticle, in_IdParticle);
 				SData ByNormal;
@@ -1552,18 +1465,19 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 int CSP_Group::NextStep()
 {
 	int ret = SP_STATE_ERROR_MAIN;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
-	if (m_Array && m_Count > 1 && m_Array[0] && m_Array[1])
+	if (m_Array && tmpCount > 1 && m_Array[0] && m_Array[1])
 	{
 		int prev_ParticlesState = m_ParticlesState;
-		m_pCalc->Time.PrepareNextStep(m_pCalc->Stat);
+		m_pCalc->Time.PrepareNextStep(*m_pCalc->Stat);
 
 		if ((prev_ParticlesState & GR_PS_COLLISION_IS_ULTIMATE))
 			m_pCalc->Time.CheckByRelatedStep();
 
-		m_Relations.FillNRelated(GR_PS_RELATION_CURRENT, 0, m_Count, GR_PS_COLLISION_IS_ULTIMATE);
-
+		m_Relations.FillNRelated(GR_PS_RELATION_CURRENT, 0, tmpCount, GR_PS_COLLISION_IS_ULTIMATE);
+		if (0)
+			ASSERT(0);
 
 		if ((prev_ParticlesState & GR_PS_MAXABSSPEED) != GR_PS_NORM &&  m_pCalc->Time.GetStep() > m_pCalc->Time.GetMinStep() + m_pCalc->Time.GetMinStep())
 		{
@@ -1583,11 +1497,11 @@ int CSP_Group::NextStep()
 
 			do	//расчет новой позиции
 			{
-				m_Relations.ClearNextState(0, m_Count - 1, SP_STATE_RELATION_MASK_CLR_ALL);
+				m_Relations.ClearNextState(0, tmpCount - 1, SP_STATE_RELATION_MASK_CLR_ALL);
 				NextTime = KeyPoint = m_pCalc->Time.GetNextTime();
 				m_ParticlesState = GR_PS_NORM;
 
-				for (int i = 0; i < m_Count && KeyPoint == NextTime; i++)
+				for (int i = 0; i < tmpCount && KeyPoint == NextTime; i++)
 				{
 					m_Array[i]->NewPoint_Begin(NextTime);
 
@@ -1611,44 +1525,49 @@ int CSP_Group::NextStep()
 				}
 			} while (NextTime != KeyPoint);
 
-			m_Relations.ClearNextState(0, m_Count - 1, (GR_PS_COLLISION_PRESENT | GR_PS_RELATION_NONEEDRECALC));
-
-			//уточнение времени, пока есть предупреждения
-			doByKeyPoint = CalcRelations(NextTime, m_Relations.GetNext(), m_Relations.GetCurent(), m_pCalc->Time.IsMinimalStep() ? SP_CALCRELATION_FIND_VIEWPOINT : SP_CALCRELATION_BREAK_ON_MINOR_ERROR | SP_CALCRELATION_FIND_VIEWPOINT, KeyPoint);
-			//ASSERT(fabs(m_Relations.GetNext()[1].Acceleration_3D.X) < 1.0e80);
-			ASSERT(NextTime >= KeyPoint);
-			if (NextTime != KeyPoint)
+			do
 			{
-				if ((doByKeyPoint & SP_STATE_PHANTOM_CRITICAL_CHANGED) && NextTime - KeyPoint < 1.0e-15)//m_pCalc->Time.GetMinStep())
-					KeyPoint = NextTime;
-				else
-					KeyPoint = m_pCalc->Time.SetNextTimeEx(KeyPoint);
+				m_Relations.ClearNextState(0, tmpCount - 1, (GR_PS_COLLISION_PRESENT | GR_PS_RELATION_NONEEDRECALC));
+
+				//уточнение времени, пока есть предупреждения
+				doByKeyPoint = CalcRelations(NextTime, m_Relations.GetNext(), m_Relations.GetCurent(), m_pCalc->Time.IsMinimalStep() ? SP_CALCRELATION_FIND_VIEWPOINT : SP_CALCRELATION_BREAK_ON_MINOR_ERROR | SP_CALCRELATION_FIND_VIEWPOINT, KeyPoint);
+				//ASSERT(fabs(m_Relations.GetNext()[1].Acceleration_3D.X) < 1.0e80);
+				ASSERT(NextTime >= KeyPoint);
 				if (NextTime != KeyPoint)
-					doByKeyPoint |= SP_STATE_NEED_RECALC;
+				{
+					if ((doByKeyPoint & SP_STATE_PHANTOM_CRITICAL_CHANGED) && NextTime - KeyPoint < 1.0e-15)//m_pCalc->Time.GetMinStep())
+						KeyPoint = NextTime;
+					else
+						KeyPoint = m_pCalc->Time.SetNextTimeEx(KeyPoint);
+					if (NextTime != KeyPoint)
+						doByKeyPoint |= SP_STATE_NEED_RECALC;
+				}
 			}
+			while ((doByKeyPoint & SP_STATE_PHANTOM_CRITICAL_CHANGED) && NextTime == KeyPoint && m_pCalc->Time.IsMinimalStep() && CheckNextDataDistance());
+
 
 		} while (NextTime != KeyPoint);
 
 		if ((doByKeyPoint & SP_STATE_NEED_RECALC))// FINAL if need
 		{
-			m_Relations.ClearNextState(0, m_Count - 1, (GR_PS_COLLISION_PRESENT | GR_PS_RELATION_NONEEDRECALC));
+			m_Relations.ClearNextState(0, tmpCount - 1, (GR_PS_COLLISION_PRESENT | GR_PS_RELATION_NONEEDRECALC));
 			doByKeyPoint = CalcRelations(NextTime, m_Relations.GetNext(), m_Relations.GetCurent(), SP_CALCRELATION_FIND_VIEWPOINT, KeyPoint);
 		}
 
 		if ((doByKeyPoint & (SP_STATE_PHANTOM_DIST_LE_CRITICAL| SP_STATE_PHANTOM_DENSITY_LE_0)))
-			m_Relations.FillNRelated(GR_PS_RELATION_NEXT, 0, m_Count, GR_PS_COLLISION_IS_ULTIMATE);
+			m_Relations.FillNRelated(GR_PS_RELATION_NEXT, 0, tmpCount, GR_PS_COLLISION_IS_ULTIMATE);
 		else
 			m_Relations.clear_Related(GR_PS_RELATION_NEXT);
 
 
 
 		CalcDataByRelations(GR_PS_RELATION_NEXT);
-
 		ASSERT(m_Array[0]->m_NextData.TimePoint == m_Array[1]->m_NextData.TimePoint);
 		ASSERT(m_Array[0]->m_NextData.TimePoint != m_Array[0]->GetCurData_C()->TimePoint);
 		double dTime =  m_pCalc->Time.GetStep();
-		for (int i = 0; i < m_Count; i++)
+		for (int i = 0; i < tmpCount; i++)
 		{
+			//ASSERT(m_Array[i]->m_NextData.Velocity.Z== 0.0 && m_Array[i]->m_NextData.Position.Z == 0.0 && m_Array[i]->m_NextData.Accel_2_3D.Z == 0.0 && m_Array[i]->m_NextData.Jerk_3_3D.Z == 0.0 && m_Array[i]->m_NextData.Velocity_Linear.Z == 0.0);
 			ASSERT(m_Array[i]->m_NextData.Velocity.LEN() <= 1.00000000000001);
 			SPos tmp; 
 			tmp.SET_AS_DELTA(m_Array[i]->m_NextData.Position, m_Array[i]->GetCurData_C()->Position);
@@ -1675,7 +1594,7 @@ int CSP_Group::NextStep()
 
 		ret = SP_STATE_ОК;
 		//фиксация результата и переход на следующую итерацию
-		for (int i = 0; i < m_Count; i++)
+		for (int i = 0; i < tmpCount; i++)
 		{
 			m_Array[i]->MoveToNewPoint(AddType);
 			ASSERT(m_Array[i]->GetCurPos() == m_ParticleInfoArray->GetCurPos());
@@ -1844,30 +1763,43 @@ int CSP_Group::CalcSingleRelation(CalceRelationParams& Params)
 			int tmpFlags = 0x0;
 			Params.NewRelations->State &= ~GR_PS_COLLISION_PRESENT;
 
-			if (fabs(DeltaDistPB) <= 1.0e-14)//////////////!!!!!!ввести параметр - толщина барьера
-			{ //в зоне барьера . Выход из зоны в другой процедуре
-				if ((Params.PrevRelations->State & GR_PS_COLLISION_PRESENT) == 0) 
-					tmpFlags = 0x11; //попал в зону барьера снаружи. сброс шага 4321
-				else
-					tmpFlags = 0x11;//попал в зону барьера изнутри. сброс шага 4321
-			}
-			else if (DeltaDistPB < 0)
-			{//внутри барьера  0x2;
-				if ((Params.PrevRelations->State & GR_PS_COLLISION_PRESENT) == 0)
-					tmpFlags = 0x11;//проскочили барьер снаружи и возврат на него, сброс шага 4321
-				else 
-					tmpFlags = 0x02; //остается во внутренней области
-			}
-			else
-			{//вне барьера
-				if ((Params.PrevRelations->State & GR_PS_COLLISION_IS_INSIDE))
-					tmpFlags = 0x11;//проскочили барьер изнутри и возврат на него, сброс шага 4321
-				else
-					tmpFlags = 0x04;// свободен 
-			}
+			//tmpFlags |= 0x101; //перелет. надо возвращать на барьер 
+			//tmpFlags |= 0x001; //попал в зону барьера.  
+			//tmpFlags |= 0x003; //попал в зону барьера и точно на барьер.  
+			//tmpFlags |= 0x201; //недолет. возможно, надо притягивать к барьеру 
+			//tmpFlags |= 0x010; //раньше был внутри барьера.  
+			//tmpFlags |= 0x030; //раньше был внутри барьера.  и точно на барьере. 
 
-			if ((tmpFlags & 0x01))
-			{// перешел на фантомный барьер. Пока не соскочит будет рассчитываться не здесь
+
+			if ((Params.PrevRelations->State & GR_PS_COLLISION_PRESENT))
+			{//ранее уже была на барьере или внутри
+				if (DeltaDistPB < -m_pCalc->Time.GetMinStep())
+					tmpFlags |= 0x010; //раньше был внутри барьера.  и остался далеко от барьера
+				else
+				if (DeltaDistPB < -1.0e-14)
+					tmpFlags |= 0x211; //попал в зону барьера.  //недолет. возможно, надо притягивать к барьеру 
+				else if (DeltaDistPB < 1.0e-14)
+					tmpFlags |= 0x013; //попал в зону барьера и точно на барьер.  
+				else
+					tmpFlags |= 0x111; //попал в зону барьера.перелет. надо возвращать на барьер 
+			}
+			else if (DeltaDistPB < 0.5 * m_pCalc->Time.GetMinStep())
+			{//была снаружи и свободна но стала ближе к барьнру меньше чем минимальный шаг или попала внутрь
+				if (DeltaDistPB < -1.0e-14)
+					tmpFlags |= 0x101; //попал в зону барьера.перелет. надо возвращать на барьер 
+				else if (DeltaDistPB < 1.0e-14)
+					tmpFlags |= 0x003; //попал в зону барьера и точно на барьер.  
+				else
+					tmpFlags |= 0x201; //попал в зону барьера.  //недолет. возможно, надо притягивать к барьеру 
+			}
+			else if (DeltaDistPB < m_pCalc->Time.GetMinStep())
+				Params.out_KeyPoint = m_pCalc->Time.GetCurTime() + m_pCalc->Time.GetMinStep() * 0.45;
+
+			//if ((Params.PrevRelations->State & GR_PS_COLLISION_IS_INSIDE))
+			//if ((Params.PrevRelations->State & GR_PS_COLLISION_IS_INSIDE) == 0)
+			//if ((Params.PrevRelations->State & GR_PS_COLLISION_IS_ULTIMATE))
+			if ((tmpFlags & 0x0001))
+			{//надо найти время удара или переместить частицу на барьер или уже все точно
 				Params.Ret_Flags |= SP_STATE_PHANTOM_DIST_LE_CRITICAL;
 				Params.NewRelations->State |= GR_PS_COLLISION_DISTANCE | GR_PS_COLLISION_IS_ULTIMATE;
 				m_ParticlesState |= GR_PS_COLLISION_DISTANCE | GR_PS_COLLISION_IS_ULTIMATE;
@@ -1876,19 +1808,24 @@ int CSP_Group::CalcSingleRelation(CalceRelationParams& Params)
 				Params.NewRelations->DistancePwr2 = m_pCalc->Critical.DistancePwr2;
 				Params.NewRelations->DistancePwr3 = m_pCalc->Critical.DistancePwr3;
 
-				if (!m_pCalc->Time.IsMinimalStep() && (tmpFlags & 0x10))
+	
+				if (!m_pCalc->Time.IsMinimalStep() && (tmpFlags & 0x300))
 				{/////////// РАСЧЕТ ТОЧКИ ДОСТИЖЕНИЯ КРИТИЧЕСКОЙ ДИСТАНЦИИ
-					if (!Params.PrevRelations->RelativeVelocity_3D.IsZero() || !Params.PrevRelations->Acceleration_3D.IsZero())
-					{
-						double prev = Params.out_KeyPoint;
-						Params.out_KeyPoint = CalcCriticalDistTime(*Params.PrevRelations, Params.out_KeyPoint);
-						if (prev <= Params.out_KeyPoint)
-							Params.out_KeyPoint = (m_pCalc->Time.GetCurTime() + Params.out_KeyPoint) * 0.5;
-					}
-					else
-						Params.out_KeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.4321);
-				}
+					//не стабильно надо думать пока постепенное приближение до минимального шага
+					//if (!Params.PrevRelations->RelativeVelocity_3D.IsZero() || !Params.PrevRelations->Acceleration_3D.IsZero())
+					//{
+					//	double prev = Params.out_KeyPoint;
+					//	Params.out_KeyPoint = CalcCriticalDistTime(*Params.PrevRelations, Params.out_KeyPoint);
+					//	if (prev <= Params.out_KeyPoint)
+					//		Params.out_KeyPoint = (m_pCalc->Time.GetCurTime() + Params.out_KeyPoint) * 0.5;//половина шага до точки
+					//}
+					//else
+					//	Params.out_KeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.4321);//очень холодная ветка
 
+					Params.out_KeyPoint = (m_pCalc->Time.GetCurTime() + Params.ViewTime) * 0.5;//половина шага до точки
+				}
+				
+				// перешел на фантомный барьер. Пока не соскочит будет рассчитываться не здесь
 				if ((Params.PrevRelations->State & GR_PS_COLLISION_PRESENT) == 0)
 					Params.Ret_Flags |= SP_STATE_PHANTOM_DIST_CRITICAL_CHG;
 
@@ -1904,10 +1841,12 @@ int CSP_Group::CalcSingleRelation(CalceRelationParams& Params)
 					Params.NewRelations->State |= GR_PS_COLLISION_BESTUCK;
 					m_ParticlesState |= GR_PS_COLLISION_BESTUCK;
 				}
-			}
 
-			if ((tmpFlags & 0x02))
-			{//внутри барьера
+
+			}
+			else
+			if ((tmpFlags & 0x010))
+			{//внутри барьера, но далеко
 				Params.Ret_Flags |= SP_STATE_PHANTOM_DIST_LE_CRITICAL;
 				Params.NewRelations->State |= (GR_PS_COLLISION_DISTANCE | GR_PS_COLLISION_IS_INSIDE);
 				m_ParticlesState |= (GR_PS_COLLISION_DISTANCE | GR_PS_COLLISION_IS_INSIDE);
@@ -2004,7 +1943,7 @@ int CSP_Group::CalcSingleRelation(CalceRelationParams& Params)
 int CSP_Group::CalcRelationsSingle(double in_TimePoint, SPRelation* const in_CalcRelations, SPRelation* const in_PrevRelations, int in_CalcType, int in_TimeType, double & out_KeyPoint)
 {
 	CalceRelationParams curParams;
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
 	curParams.DataParticle = {0};
 	out_KeyPoint = curParams.out_KeyPoint = curParams.ViewTime = in_TimePoint;
@@ -2027,7 +1966,7 @@ int CSP_Group::CalcRelationsSingle(double in_TimePoint, SPRelation* const in_Cal
 		volatile INT64 InterruptionFlag = 0;
 		if (maskBreak) curParams.pInterruptionFlag = &InterruptionFlag;
 		int BP_Id;
-		for (BP_Id = 0; BP_Id < m_Count && !(curRet_Flags & maskBreak) && !InterruptionFlag; BP_Id++)
+		for (BP_Id = 0; BP_Id < tmpCount && !(curRet_Flags & maskBreak) && !InterruptionFlag; BP_Id++)
 			if ((in_CalcType == -1 || !(in_CalcType & SP_CALCRELATION_NEED_UPDATE_ONLY)) || (in_CalcRelations[BP_Id].State & SP_STATE_NEED_UPDATE))
 			{
 				curParams.PtrParticle = m_Array[BP_Id];
@@ -2043,7 +1982,7 @@ int CSP_Group::CalcRelationsSingle(double in_TimePoint, SPRelation* const in_Cal
 					m_Array[BP_Id]->GetPrevDataByTimeLinear(curParams.DataParticle, IdxTmp, 0, curParams.ViewTime);
 				}
 				int VP_Id, RelationPos = BP_Id;
-				for (VP_Id = 0; VP_Id < m_Count && !(curRet_Flags & maskBreak) && !InterruptionFlag; VP_Id++, RelationPos += m_maxCount)
+				for (VP_Id = 0; VP_Id < tmpCount && !(curRet_Flags & maskBreak) && !InterruptionFlag; VP_Id++, RelationPos += m_maxCount)
 					if (BP_Id != VP_Id)
 					{
 						curParams.NewRelations = in_CalcRelations + RelationPos;
@@ -2057,10 +1996,10 @@ int CSP_Group::CalcRelationsSingle(double in_TimePoint, SPRelation* const in_Cal
 							out_KeyPoint = curParams.out_KeyPoint;
 					}
 
-				if (VP_Id < m_Count)
+				if (VP_Id < tmpCount)
 					curRet_Flags |=SP_STATE_NEED_RECALC;
 			}
-		if (BP_Id < m_Count)
+		if (BP_Id < tmpCount)
 			curRet_Flags |=SP_STATE_NEED_RECALC;
 	}
 	else curRet_Flags = SP_STATE_ERROR_MAIN;
@@ -2072,14 +2011,14 @@ void CSP_Group::FiilParticlesState()
 	if (m_Array)
 	{
 		//Params.DataParticle.State |= Params.NewRelations->State;
-		int m_Count = PartCntr.GetCount();
+		int tmpCount = PartCntr.GetCount();
 		SPRelation * Reation = m_Relations.GetNext();
 
-		for (int BP_Id = 0; BP_Id < m_Count ; BP_Id++)
+		for (int BP_Id = 0; BP_Id < tmpCount ; BP_Id++)
 		{
 			SData& ParticleData = m_Array[BP_Id]->m_NextData;
 			int VP_Id, RelationPos = BP_Id;
-			for (VP_Id = 0; VP_Id < m_Count; VP_Id++, RelationPos += m_maxCount)
+			for (VP_Id = 0; VP_Id < tmpCount; VP_Id++, RelationPos += m_maxCount)
 				if (BP_Id != VP_Id)
 					ParticleData.State |= Reation[RelationPos].State;
 
@@ -2193,7 +2132,7 @@ int CSP_Group::CalcRelationsMulti(double in_TimePoint, SPRelation* const in_Calc
 
 	if (m_Array && !(m_CalcState & M_STATE_BREAK))
 	{
-		int m_Count = GetCount();
+		int tmpCount = GetCount();
 		int nDone = 0;
 
 		std::atomic_thread_fence(std::memory_order_acquire);
@@ -2221,9 +2160,9 @@ int CSP_Group::CalcRelationsMulti(double in_TimePoint, SPRelation* const in_Calc
 		CSP_Group::InterruptionFlag = 0;
 
 		out_KeyPoint = in_TimePoint;
-		for (int i = 0, Delta = m_Count % m_ThreadsCur, iStep = (m_Count - 1) / m_ThreadsCur + 1, curPtrId = 0; i < m_ThreadsCur && curPtrId < m_Count; i++)
+		for (int i = 0, Delta = tmpCount % m_ThreadsCur, iStep = (tmpCount - 1) / m_ThreadsCur + 1, curPtrId = 0; i < m_ThreadsCur && curPtrId < tmpCount; i++)
 		{
-			if (Delta > 0 && Delta < m_Count && i == Delta) iStep--;
+			if (Delta > 0 && Delta < tmpCount && i == Delta) iStep--;
 			m_Thr_Calc[i]->MasterSetCalc(in_TimePoint, curPtrId, curPtrId + iStep - 1, in_CalcType, in_PrevRelations, in_CalcRelations);
 			curPtrId += iStep;
 		}
@@ -2311,88 +2250,131 @@ void CSP_Group::InitItems(int in_Flags)
 
 }
 
+int CSP_Group::CheckNextDataDistance()
+{
+	int tmpCount = PartCntr.GetCount();
+	int ret = 0;
+	m_Relations.FillNRelated(GR_PS_RELATION_NEXT, 0, tmpCount, GR_PS_COLLISION_IS_ULTIMATE);
+	const RelatedParticles* pBSP = m_Relations.GetRelated_Next();
+
+
+	for (int i = 0; i < pBSP->GetCount(); i++)
+	{
+		const RelatedList* RL = pBSP->GetRelatedListByNum(i);
+		switch (RL->nMasters)
+		{
+		case 1:
+		{
+			SPos Dist; Dist.SET_AS_DELTA(m_Array[RL->IdParticle]->m_NextData.Position, RL->GetInfoByArrayIdx(0).RelationNext->ViewPointData.Position);
+			double len = Dist.LEN();
+			double len2 = Dist.LENPWR2();
+			if (fabs(len - m_pCalc->Critical.Distance) > 1.0e-14)
+			{
+				Dist.SET_LENGHT_TO_1(); //m_pCalc->Critical.Distance
+				m_Array[RL->IdParticle]->m_NextData.Position.SET_AS_SUMM(RL->GetInfoByArrayIdx(0).RelationNext->ViewPointData.Position, Dist);
+				ret++;
+			}
+			break;
+		}
+		case 2:
+		{
+			SPos tmp = m_Array[RL->IdParticle]->m_NextData.Position;
+			SPos::SET_AS_EQUIDISTANT2_POINT_NEAR_TO_R1(RL->GetInfoByArrayIdx(0).RelationNext->ViewPointData.Position, RL->GetInfoByArrayIdx(1).RelationNext->ViewPointData.Position, tmp, m_Array[RL->IdParticle]->m_NextData.Position);
+			break;
+		}
+		case 3:
+			break;
+		case 4:
+			break;
+
+		}
+
+	
+	}
+	return ret;
+}
+
 void CSP_Group::CalcRelationsInit()
 {
-	int m_Count = PartCntr.GetCount();
+	int tmpCount = PartCntr.GetCount();
 
-	if (m_Array && *m_Array)
-		for (int i = 0; i < m_Count; i++)
-		{
-			SData PtrData = *(m_Array[i]->GetDataById(0));
-			//PtrData.Velocity = { 0 };//???????????????????????????
+	for (int i = 0; i < tmpCount; i++)
+	{
+		SData PtrData = *(m_Array[i]->GetDataById(0));
+		//PtrData.Velocity = { 0 };//???????????????????????????
 
-			for (int j = 0; j < m_Count; j++)
-				if (i != j)
+		for (int j = 0; j < tmpCount; j++)
+			if (i != j)
+			{
+				SPRelation* pRelation = m_Relations.GetPrevRelation(i, j);
+				pRelation->ViewParticlePtr = m_Array[j];
+				SPRelation *pRelationCur = m_Relations.GetCurentRelation(i, j);
+				pRelationCur->ViewParticlePtr = m_Array[j];
+				pRelation->ViewPointData = *(pRelation->ViewParticlePtr->GetDataById(0));
+
+
+				double  LinearViewTime = GetLinearViewTime(PtrData, pRelation->ViewPointData);
+
+				double newVP = PtrData.TimePoint + LinearViewTime;
+
+				if (fabs(LinearViewTime) != SP_MAX_TIME_DISTANCE) //&& newVP <= UpBorder.TimePoint)
 				{
-					SPRelation* pRelation = m_Relations.GetPrevRelation(i, j);
-					pRelation->ViewParticlePtr = m_Array[j];
-					SPRelation *pRelationCur = m_Relations.GetCurentRelation(i, j);
-					pRelationCur->ViewParticlePtr = m_Array[j];
-					pRelation->ViewPointData = *(pRelation->ViewParticlePtr->GetDataById(0));
+					pRelation->ViewPointData.LinearMove(newVP - pRelation->ViewPointData.TimePoint);
 
+					double dDelta, dDeltaPrev = 1.0e90, prev_newVP = 0.0;
+					int AssertCntr = 0;
 
-					double  LinearViewTime = GetLinearViewTime(PtrData, pRelation->ViewPointData);
+					while ((dDelta = fabs(- newVP - PtrData.Position.GetDistance(pRelation->ViewPointData.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
+					{//коррекция результатов сжатия траектории (здесь лишнее)
+						ASSERT(AssertCntr++ < 20);
+						dDeltaPrev = dDelta;
+						prev_newVP = newVP;
 
-					double newVP = PtrData.TimePoint + LinearViewTime;
-
-					if (fabs(LinearViewTime) != SP_MAX_TIME_DISTANCE) //&& newVP <= UpBorder.TimePoint)
-					{
+						newVP = PtrData.TimePoint + GetLinearViewTime(PtrData, pRelation->ViewPointData);
 						pRelation->ViewPointData.LinearMove(newVP - pRelation->ViewPointData.TimePoint);
-
-						double dDelta, dDeltaPrev = 1.0e90, prev_newVP;
-						int AssertCntr = 0;
-
-						while ((dDelta = fabs(- newVP - PtrData.Position.GetDistance(pRelation->ViewPointData.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
-						{//коррекция результатов сжатия траектории (здесь лишнее)
-							ASSERT(AssertCntr++ < 20);
-							dDeltaPrev = dDelta;
-							prev_newVP = newVP;
-
-							newVP = PtrData.TimePoint + GetLinearViewTime(PtrData, pRelation->ViewPointData);
-							pRelation->ViewPointData.LinearMove(newVP - pRelation->ViewPointData.TimePoint);
-						}
-
-						if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
-							pRelation->ViewPointData.LinearMove(prev_newVP - pRelation->ViewPointData.TimePoint);
 					}
 
-					pRelation->LastViewPointTime = PtrData.TimePoint + LinearViewTime;
-					if (fabs(pRelation->LastViewPointTime) >= SP_MAX_TIME_DISTANCE)
-					{
-						pRelation->LastViewPointTime = -10000.0;
-						pRelation->SET_AS_FARAWAY(pRelation->ViewParticlePtr->m_TypeFlags);
-					}
-					else
-					{
-						pRelation->ViewPointData.LinearMove(pRelation->LastViewPointTime, LINEARMOVECLEARFLAG_ACCEL3D| LINEARMOVECLEARFLAG_ACCELDERIV3D);
-						pRelation->State = 0;
-
-						pRelation->Distance_3D = PtrData.Position;
-						pRelation->Distance_3D.MINUS(pRelation->ViewPointData.Position);
-						pRelation->DistancePwr2 = pRelation->Distance_3D.LENPWR2();
-						pRelation->DistancePwr1 = sqrt(pRelation->DistancePwr2);
-						pRelation->DistancePwr3 = pRelation->DistancePwr1 * pRelation->DistancePwr2;
-
-						pRelation->RelativeSpeed = SData::GetRelativeSpeedFromVelocity(PtrData, pRelation->ViewPointData, &pRelation->RelativeVelocity_3D);
-						pRelation->RelativeSpeedAbs = fabs(pRelation->RelativeSpeed);
-
-
-						pRelation->Calc_RelativeDensity(m_pCalc->DensityCalcType);
-						pRelation->Calc_RelativeAcceleration(m_pCalc->AccCalcType);
-					}
-
-					pRelation->RealDistancePwr1 = PtrData.Position.GetDistance(pRelation->ViewPointData.Position);
-					pRelation->RealRelativeSpeed = SData::GetRelativeSpeedFromVelocity(PtrData, pRelation->ViewPointData, nullptr);
-
-					*pRelationCur = *pRelation;
+					if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
+						pRelation->ViewPointData.LinearMove(prev_newVP - pRelation->ViewPointData.TimePoint);
 				}
-		}
+
+				pRelation->LastViewPointTime = PtrData.TimePoint + LinearViewTime;
+				if (fabs(pRelation->LastViewPointTime) >= SP_MAX_TIME_DISTANCE)
+				{
+					pRelation->LastViewPointTime = -10000.0;
+					pRelation->SET_AS_FARAWAY(pRelation->ViewParticlePtr->m_TypeFlags);
+				}
+				else
+				{
+					pRelation->ViewPointData.LinearMove(pRelation->LastViewPointTime, LINEARMOVECLEARFLAG_ACCEL3D| LINEARMOVECLEARFLAG_ACCELDERIV3D);
+					pRelation->State = 0;
+
+					pRelation->Distance_3D = PtrData.Position;
+					pRelation->Distance_3D.MINUS(pRelation->ViewPointData.Position);
+					pRelation->DistancePwr2 = pRelation->Distance_3D.LENPWR2();
+					pRelation->DistancePwr1 = sqrt(pRelation->DistancePwr2);
+					pRelation->DistancePwr3 = pRelation->DistancePwr1 * pRelation->DistancePwr2;
+
+					pRelation->RelativeSpeed = SData::GetRelativeSpeedFromVelocity(PtrData, pRelation->ViewPointData, &pRelation->RelativeVelocity_3D);
+					pRelation->RelativeSpeedAbs = fabs(pRelation->RelativeSpeed);
+
+
+					pRelation->Calc_RelativeDensity(m_pCalc->DensityCalcType);
+					pRelation->Calc_RelativeAcceleration(m_pCalc->AccCalcType);
+				}
+
+				pRelation->RealDistancePwr1 = PtrData.Position.GetDistance(pRelation->ViewPointData.Position);
+				pRelation->RealRelativeSpeed = SData::GetRelativeSpeedFromVelocity(PtrData, pRelation->ViewPointData, nullptr);
+
+				*pRelationCur = *pRelation;
+			}
+	}
 }
 
 int CSP_Group::CalcRelations(double in_TimePoint, SPRelation* const in_CalcRelations, SPRelation* const in_PrevRelations, int in_CalcType, double& out_KeyPoint)
 {
 	int AddResult = 0;
-	int m_Count = GetCount();
+	int tmpCount = GetCount();
 
 	if (m_Array && *m_Array)
 	{
@@ -2404,13 +2386,13 @@ int CSP_Group::CalcRelations(double in_TimePoint, SPRelation* const in_CalcRelat
 			if (in_TimePoint == m_Array[0]->m_NextData.TimePoint) TimeType = 0;
 
 		if ((in_CalcType & SP_CALCRELATION_NEED_UPDATE_ONLY))
-			for (int i = 0; i < m_Count; i++)
-				for (int j = 0, RelationPos = i; j < m_Count; j++, RelationPos += m_maxCount)
+			for (int i = 0; i < tmpCount; i++)
+				for (int j = 0, RelationPos = i; j < tmpCount; j++, RelationPos += m_maxCount)
 					if ((in_CalcRelations[RelationPos].State & SP_STATE_NEED_UPDATE))
 					{
 						j = 0;
 						RelationPos = i;
-						for (; j < m_Count; j++, RelationPos += m_maxCount)
+						for (; j < tmpCount; j++, RelationPos += m_maxCount)
 							in_CalcRelations[RelationPos].State |= SP_STATE_NEED_UPDATE;
 					}
 
@@ -2484,17 +2466,17 @@ void CSP_Group::InitPosSpeedRandom(int in_InitialSeed, SP_CalcFindSet& in_Settin
 int CSP_Group::CalcDataByRelations(int in_Type)
 {
 	int KeyPointFlag = SP_STATE_ERROR_MAIN;
-	int m_Count = GetCount();
+	int tmpCount = GetCount();
 
 	SPRelation * pRelations = m_Relations.GetRelation(in_Type);
-	const RelatedParticles* pBSP = (in_Type & GR_PS_RELATION_NEEDRECALC) ? m_Relations.FillNRelated(in_Type, 0, m_Count, GR_PS_COLLISION_IS_ULTIMATE) : m_Relations.GetRelated(in_Type);
+	const RelatedParticles* pBSP = (in_Type & GR_PS_RELATION_NEEDRECALC) ? m_Relations.FillNRelated(in_Type, 0, tmpCount, GR_PS_COLLISION_IS_ULTIMATE) : m_Relations.GetRelated(in_Type);
 	SData* pCalcData;
 
 	if (m_Array && pRelations)
 	{
 		KeyPointFlag = 0;
 
-		for (int i = 0; i < m_Count; i++)
+		for (int i = 0; i < tmpCount; i++)
 			if ((pCalcData = (in_Type & GR_PS_RELATION_NEXT) ? &m_Array[i]->m_NextData : (in_Type & GR_PS_RELATION_CURRENT) ? m_Array[i]->GetCurData() : nullptr))
 			{
 				const RelatedList* BSList = pBSP ? pBSP->GetRelatedListById(i) : nullptr;
@@ -2508,23 +2490,26 @@ int CSP_Group::CalcDataByRelations(int in_Type)
 
 				if (BSList == nullptr)
 				{
-					for (int j = 0; j < m_Count; j++, pSingleRel += m_maxCount)
+					for (int j = 0; j < tmpCount; j++, pSingleRel += m_maxCount)
 						if (i != j)
 							tmpRet |= CalcSingleDataByRelation(*pCalcData, *pSingleRel, m_pCalc);
 
+					pCalcData->Accel_2_3D += m_pCalc->ExtConstAcc;
 					pSelfRel->AsSelf.ByNormalData = *pCalcData;
 				}
 				else
 				{
 					ASSERT(BSList->nMasters > 0);
 
-					for (int j = 0; j < m_Count; j++, pSingleRel += m_maxCount)
+					for (int j = 0; j < tmpCount; j++, pSingleRel += m_maxCount)
 						if (i != j && !(pSingleRel->State & GR_PS_COLLISION_IS_ULTIMATE))
 							tmpRet |= CalcSingleDataByRelation(pSelfRel->AsSelf.ByNormalData, *pSingleRel, m_pCalc);
 					//те, что на барьере рассчитаны при вычислении новой позиции
+					pSelfRel->AsSelf.ByNormalData.Accel_2_3D += m_pCalc->ExtConstAcc;
 				}
 				KeyPointFlag |= tmpRet;
 				pCalcData->Density *= m_CountDivider;
+
 			}
 	}
 
@@ -2608,6 +2593,7 @@ int CSP_Group::Cmd_Execute(char* in_Command)
 {
 	int ret = 0;
 	EnterCriticalSection(&m_cs);
+
 	if (in_Command && *in_Command)
 	{
 		TrimChar(in_Command, ' ');
@@ -2650,7 +2636,7 @@ int CSP_Group::Cmd_Execute(char* in_Command)
 			else if ((strstr(in_Command, "DEL") == in_Command && in_Command[3] <= ' ') || (strstr(in_Command, "DELETE") == in_Command && in_Command[6] <= ' '))
 			{
 				in_Command += 3; 
-				if (*in_Command >= ' ') in_Command += 3;
+				if (*in_Command == 'E') in_Command += 3;
 				while (*in_Command == ' ' || *in_Command == '\t' || *in_Command == '=') in_Command++;
 				
 				int idParticle = atoi(in_Command);
@@ -2717,8 +2703,8 @@ int CSP_Group::Cmd_Execute(char* in_Command)
 			{
 				if (m_pCalc->DlgTrace)
 				{
-					m_pCalc->DlgTrace->ShowWindow(SW_SHOW);
-					m_pCalc->DlgTrace->RedrawMe();
+					::PostMessage(m_pCalc->DlgTrace->m_hWnd, WM_APP + 2, SW_SHOW, 0);
+					::PostMessage(m_pCalc->DlgTrace->m_hWnd, WM_COMMAND, MAKEWPARAM(IDC_BUTTON_REFRESH, BN_CLICKED), 0);
 				}
 			}
 			else if (strstr(in_Command, "SET") == in_Command && in_Command[3] <= ' ')
@@ -2774,6 +2760,9 @@ int CSP_Group::ReadSettingsGroup(char* in_Settings, int in_SettingsGroup, int in
 			ret += ReadCalcParam(in_Settings, "STEP_DELAY_EVERY", tmpDbl, 1.0, in_UseDefs);		m_pCalc->Time.Delay.SetDelayEveryTimeDelta(tmpDbl);
 			ret += ReadCalcParam(in_Settings, "TRACE_SPEED_ARR", m_pCalc->DrawSet.ShowSpeedFor, 0xFFFFFFFF, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "TRACE_ACC_ARR", m_pCalc->DrawSet.ShowAccFor, 0xFFFFFFFF, in_UseDefs);
+			ret += ReadCalcParam(in_Settings, "TRACE_PARTS", tmpInt, SP_DRAW_TEXT | SP_DRAW_CLEARBKG | SP_DRAW_GROUPINFO, in_UseDefs);	m_pCalc->DrawSet.SetShowFlags(tmpInt);
+			ret += ReadCalcParam(in_Settings, "TRACE_GROUP_LOOK", m_TraceSettings);	
+
 			ret += ReadCalcParam(in_Settings, "TRACE_GROUP_ARR", m_pCalc->DrawSet.ShowGroupArrows, 0xFFFFFFFF, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "TRACE_SHOWITEMS", m_pCalc->DrawSet.ShowItems, 0xFFFFFFFF, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "TRACE_SHOWLINKSFROM", m_pCalc->DrawSet.ShowLinksFrom, 0x0001, in_UseDefs);
@@ -2782,21 +2771,6 @@ int CSP_Group::ReadSettingsGroup(char* in_Settings, int in_SettingsGroup, int in
 			ret += ReadCalcParam(in_Settings, "TRACE_REFRESH", m_pCalc->refresh.Delta, 50, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "TRACE_SHOTREFRESH", m_pCalc->ShotRefresh.Delta, 10, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "TRACE_00_POS", m_pCalc->DrawSet.m_00_Pos, 0, in_UseDefs);
-
-			ret += ReadCalcParam(in_Settings, "TRACE_SHOWFLAGS", m_pCalc->DrawSet.ShowFlags, 0, in_UseDefs);
-			if (m_pCalc->DrawSet.ShowFlags == 0)
-			{
-				const char* cField = FindField(in_Settings, 2, "TRACE_SHOWFLAGS");
-				if (*cField)
-				{
-					char tmps[1000];
-					ExtractField(tmps, 999, cField, 1, "\n");
-					if (*FindField(tmps, 2, "INSIDE")) m_pCalc->DrawSet.ShowFlags |= SP_DRAW_INSIDE;
-					if (*FindField(tmps, 2, "ULTIMATE")) m_pCalc->DrawSet.ShowFlags |= SP_DRAW_ULTIMATE;
-					if (*FindField(tmps, 2, "BEFREE")) m_pCalc->DrawSet.ShowFlags |= SP_DRAW_BEFREE;
-					if (*FindField(tmps, 2, "BESLAVE")) m_pCalc->DrawSet.ShowFlags |= SP_DRAW_BESLAVE;
-				}
-			}
 
 			if (ReadCalcParam(in_Settings, "TRACE_MAGN", m_pCalc->DrawSet.ViewMltpl_Ext, 0, READPARAMS_NOT_USE_DEFS) != 0 && m_pCalc->DlgTrace)
 			{
@@ -2864,6 +2838,10 @@ int CSP_Group::ReadSettingsGroup(char* in_Settings, int in_SettingsGroup, int in
 		if ((in_SettingsGroup & SGROUP_MISC))
 		{
 			m_ThreadsMax = 0;
+			ret += ReadCalcParam(in_Settings, "INITIALCHECK", m_pCalc->InitialCheckFlags, 1, in_UseDefs);
+
+			ret += ReadCalcParam(in_Settings, "EXTERNAL_ACC", m_pCalc->ExtConstAcc, 0.0, in_UseDefs);
+
 			ret += ReadCalcParam(in_Settings, "NTHREADS", m_ThreadsMax_Initial, 0, in_UseDefs);
 			if (m_ThreadsMax_Initial < 1 || m_ThreadsMax_Initial > GR_MAX_THREADS_COUNT)
 				m_ThreadsMax_Initial = 0;
@@ -2872,13 +2850,15 @@ int CSP_Group::ReadSettingsGroup(char* in_Settings, int in_SettingsGroup, int in
 			
 			ret += ReadCalcParam(in_Settings, "OUTPUTFLAGS", m_pCalc->OutPutFlags, 0, in_UseDefs);
 
-			if (ReadCalcParam(in_Settings, "FIND_REFRESH", m_pCalcFind->m_FIND_REFRESH, 5, in_UseDefs) > 0)
+			if (ReadCalcParam(in_Settings, "FIND_REFRESH", m_pCalcFind->m_FIND_REFRESH_Set, 500, in_UseDefs) > 0)
 				ret++;
 
-			if (m_pCalcFind->m_FIND_REFRESH < 100) m_pCalcFind->m_FIND_REFRESH *= 1000; // sec / frame
+			if (m_pCalcFind->m_FIND_REFRESH_Set < 100) m_pCalcFind->m_FIND_REFRESH_Set *= 1000; // sec / frame
 			else
-			if (m_pCalcFind->m_FIND_REFRESH < 500) m_pCalcFind->m_FIND_REFRESH = 500; // 0.5sec / frame
-			if (m_pCalcFind->m_FIND_REFRESH > 100000) m_pCalcFind->m_FIND_REFRESH = 100000;
+			if (m_pCalcFind->m_FIND_REFRESH_Set < 500) m_pCalcFind->m_FIND_REFRESH_Set = 500; // 0.5sec / frame
+
+			if (m_pCalcFind->m_FIND_REFRESH_Set > 100000) m_pCalcFind->m_FIND_REFRESH_Set = 100000;
+			m_pCalcFind->m_FIND_REFRESH = m_pCalcFind->m_FIND_REFRESH_Set;
 
 			ret += ReadCalcParam(in_Settings, "CALC_SRANDSEED", m_pCalc->sRandSeed_Calc, 0, in_UseDefs);
 			ret += ReadCalcParam(in_Settings, "FIND_SRANDSEED", m_pCalcFind->sRandSeed, -1, in_UseDefs);
@@ -2993,5 +2973,410 @@ UINT DoCommandThread(LPVOID pParam)
 	}
 	return 0;
 }
+
+void CSP_Group::CheckBeforeCalc()
+{
+	m_ThreadsMax = m_ThreadsMax_Initial;
+	if (GetCount() < m_ThreadsMax) m_ThreadsMax = GetCount();
+	CheckThreads();
+};
+
+
+void CSP_Group::ReadParticleData(const char* in_Settings, int in_ParticleId)
+{
+	int IdStart = 0, IdEnd = GetCount() - 1;
+	if (in_ParticleId >= IdStart && in_ParticleId <= IdEnd)
+		IdStart = IdEnd = in_ParticleId;
+
+	const char* prefix = "PARTICLEDATA[";
+	char tmps[50];
+	const char* posTmp = strstr(in_Settings, prefix);
+	if (posTmp)
+	{
+		strcpy_s(m_tmpString, SPG_TEMPSTRING_LEN, posTmp);
+
+		char* posPrev = m_tmpString, *pos;
+		while ((pos = strstr(posPrev, prefix)))
+			posPrev = pos + 1;
+
+		while (posPrev != m_tmpString && *posPrev && *posPrev != '\r' && *posPrev != '\n')
+			posPrev++;
+
+		*posPrev = 0;
+
+		for (int i = IdStart; i <= IdEnd; i++)
+		{
+			SData initData;
+			initData.CLEAR();
+			sprintf_s(tmps, 50, "%s%d]", prefix, i);
+
+			if ((pos = strstr(m_tmpString, tmps)))
+			{
+				pos += 15;
+				char* posEnd = pos, charAtEnd;
+				while (*posEnd && *posEnd != '\r' && *posEnd != '\n')
+					posEnd++;
+
+				charAtEnd = *posEnd;
+				*posEnd = 0;
+
+				ReadCalcParam(pos, "POSITION", initData.Position, 0.0);
+				ReadCalcParam(pos, "VELOCITY", initData.Velocity, 0.0);
+				ReadCalcParam(pos, "ACCELERATION", initData.Accel_2_3D, 0.0);
+				ReadCalcParam(pos, "JERK", initData.Jerk_3_3D, 0.0);
+				initData.AbsSpeed = initData.Velocity.LEN();
+				initData.Velocity_Linear = initData.Velocity;
+
+				*posEnd = charAtEnd;
+			}
+
+			SetParticleData(i, SP_DATA_ALL, initData);
+		}
+	}
+}
+
+void CSP_Group::ReadParticleLook(const char* in_Settings, int in_ParticleId)
+{
+	int IdStart = 0, IdEnd = GetCount() - 1;
+	if (in_ParticleId >= IdStart && in_ParticleId <= IdEnd)
+		IdStart = IdEnd = in_ParticleId;
+	const char* prefix = "TRACE_LOOK[";
+
+	const char* posTmp = in_Settings;
+	while ((posTmp = strstr(posTmp, prefix)))
+	{
+		posTmp += 11;
+		int idx = atoi(posTmp);
+
+		if (idx >= IdStart && idx <= IdEnd)
+		{
+			char* tmpDst = m_tmpString;
+			while (*posTmp && *posTmp != '\r' && *posTmp != '\n')
+				*(tmpDst++) = *(posTmp++);
+
+			*tmpDst = 0;
+			m_Array[idx]->m_TraceSettings.SET(m_tmpString);
+		}
+	}
+}
+
+
+void CSP_Group::PrepareForCalc(int in_CalcOrFind)
+{
+	EnterCriticalSection(&m_cs);
+	EnterCriticalSection(&m_cs_Command);
+
+	ClearCalcState(M_STATE_READY);
+
+	while (GetCount() > 0)
+		RemoveSpParticle(GetCount() - 1);
+
+
+	SData initData; initData.CLEAR();
+
+	while (PartCntr.GetCount(SP_TYPE_POSITIVE) < PartCntr.GetInitial().GetCount(SP_TYPE_POSITIVE))
+	{
+		AddSpParticle(SP_TYPE_POSITIVE, initData, m_pCalc);
+	}
+
+	while (PartCntr.GetCount(SP_TYPE_NEGATIVE) < PartCntr.GetInitial().GetCount(SP_TYPE_NEGATIVE))
+	{
+		AddSpParticle(SP_TYPE_NEGATIVE, initData, m_pCalc);
+	}
+
+	InitItems(SP_CLEAR_SOFT);
+
+
+	if (in_CalcOrFind == 0)
+	{   //Calc
+		if (m_pCalc->sRandSeed_Calc < 0)
+		{
+
+			ReadParticleData(m_pCalc->CalcParamsDecoded, -1);
+			CalcRelationsInit();
+		}
+		else
+		{
+			InitPosSpeedRandom(m_pCalc->sRandSeed_Calc, m_pCalc->CalcFindSet);
+			if ((m_pCalc->InitialCheckFlags & 0x0001))
+				RepairPositions();
+		}
+
+		CalcDataByRelations(GR_PS_RELATION_CURRENT);
+		CalcRelationsInit();//??????
+		CalcDataByRelations(GR_PS_RELATION_CURRENT);
+
+		m_pCalc->CalcCounter.InitLoop();
+		m_pCalc->Time.FixStartTime();
+	}
+	else if (in_CalcOrFind == 1)
+	{//Find
+		InitPosSpeedRandom(m_pCalcFind->sRandSeed == -1 ? m_pCalcFind->stat.Count : -1, m_pCalcFind->Settings);
+		if ((m_pCalc->InitialCheckFlags & 0x0001))
+			RepairPositions();
+
+		CalcRelationsInit();//??????
+		CalcDataByRelations(GR_PS_RELATION_CURRENT);
+		CalcRelationsInit();//??????
+
+		SetCalcState(M_STATE_READY);
+
+		m_pCalc->Stat->CLEAR();
+
+		CollectStat(STAT_TYPE_ALL_CURRENT | STAT_TYPE_SETPARTICLE);
+
+		m_pCalcFind->FindCounter.InitLoop();
+		m_pCalc->Time.FixStartTimeCur();
+	}
+
+	CheckBeforeCalc();
+
+	ReadParticleLook(m_pCalc->CalcParamsDecoded, -1);
+
+	LeaveCriticalSection(&m_cs_Command);
+	LeaveCriticalSection(&m_cs);
+};
+
+
+
+int CSP_Group::SetCalcState(int in_State)
+{
+	if (in_State == M_STATE_OFF) m_CalcState = M_STATE_OFF;
+	else
+	{
+		if ((in_State & M_STATE_READY))
+			m_CalcState |= M_STATE_READY;
+
+		if ((in_State & M_STATE_CALC))
+			m_CalcState |= M_STATE_CALC;
+
+		if ((in_State & M_STATE_BREAK))
+			m_CalcState |= M_STATE_BREAK;
+
+		if ((in_State & M_STATE_PAUSE))
+			m_CalcState |= M_STATE_PAUSE;
+
+		if ((in_State & M_STATE_DO_NEXT))
+			m_CalcState |= M_STATE_DO_NEXT;
+
+		if ((in_State & M_STATE_DO_REPORT))
+			m_CalcState |= M_STATE_DO_REPORT;
+
+		if ((in_State & M_STATE_CHANGED))
+			m_CalcState |= M_STATE_CHANGED;
+	}
+
+	return m_CalcState;
+};
+int CSP_Group::ClearCalcState(int in_State)
+{
+	m_CalcState &= (0xFFFFFFFF ^ in_State);
+
+	return m_CalcState;
+};
+
+double CSP_Group::CalcCriticalDistTime(SPRelation& PrevRelation, double in_CalcTime, double* newTimePoint)
+{
+	double RetKeyPoint;
+	TwoDoubleRoots result;
+	SPos dV = PrevRelation.Distance_3D;
+	dV.SET_AS_PROJECTION_OF(PrevRelation.RelativeVelocity_3D);
+	SPos dA = PrevRelation.Distance_3D;
+	dA.SET_AS_PROJECTION_OF(PrevRelation.Acceleration_3D);
+	dA.MULT(0.5);
+
+	result = QuadraticEequationSolution(dA.LEN(), dV.LEN(), m_pCalc->Critical.Distance - PrevRelation.DistancePwr1);
+	double newDeltaTime = result.root1.Dbl;
+	if ((isnan(newDeltaTime) || newDeltaTime < 0.0) && (isnan(newDeltaTime = result.root2.Dbl) || newDeltaTime < 0.0))
+	{
+		RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.15);
+	}
+	else if (newDeltaTime == 0.0)
+	{
+		RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep()) - m_pCalc->Time.GetMinStep() * 0.1;
+	}
+	else if (m_pCalc->Time.GetCurTime() + newDeltaTime <= in_CalcTime)
+	{
+		RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(newDeltaTime);
+	}
+	else
+	{
+		RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.4321);
+	}
+
+	if (newTimePoint) *newTimePoint = newDeltaTime;
+
+	return RetKeyPoint;
+}
+
+
+int CSP_Group::CheckHealth()
+{
+	int ret = 0;
+	int m_Count = PartCntr.GetCount();
+	if (m_Array)
+		for (int i = 0; i < m_Count; i++)
+			if (m_Array[i]) ret++;
+
+	return m_Count - ret;
+}
+
+
+
+
+//В некотором трехмерном пространстве существует жесткое ограничение на не превышение модуля скорости значения равного единице.В момент t0 точка PARTICLE с некоторой произвольной скоростью попадает на абсолютно жесткую и абсолютно скользкую сферу радиуса R, центр которой PHANTOM движется равномерно и прямолинейно в произвольном направлении.В любой точке сферы и в любой момент времени действует бесконечно большое ускорение, направленное к центру сферы.Так же в любой точке сферы и в любой момент времени действует произвольное, постоянное и ограниченное внешнее ускорение.Пространство подчиняется правилам классической механики.
+//
+//Необходимо: 
+//1. Со строгим соблюдением ограничений пространства на всех этапах расчета и в рамках классической механики, необходимо с максимальной точностью определить положение и скорость точки PARTICLE в этом пространстве в момент t1, причем, t1 - t0 не превышает 0.0000001, а 0.5 < R < 2;
+//2. Создать процедуру на c++ без перегрузки операторов для наиболее эффективного и точного расчета положения и скорости точки PARTICLE в момент t1.ограничение скорости применяется непосредственно к дифференциальному изменению импульса(скорости), а координата пересчитывается строго с учетом геометрии связи.;
+//3. Дать описание поведения PARTICLE при различных условиях;
+//4. Дать строгое описание процесса расчета.
+//
+
+
+// ============================================================================
+//  PARTICLE на поверхности сферы PHANTOM.
+//  Специализированная версия: R = 1 (радиус сферы равен единице).
+//  Итоговая версия 2.2.
+//
+//  Связи:
+//    |p - c(t)| = 1  — абсолютно жёсткая сфера, реакция к центру, не ограничена;
+//    |v| <= 1        — применяется к дифференциальному изменению импульса (ККТ).
+//  Внешнее ускорение a = const на интервале решения; dt = t1 - t0 <= 1e-7;
+//  требуется |w| < 1 (иначе связи несовместны).
+//
+//  Метод: RK4 4-го порядка по полному состоянию (q, u) в системе отсчёта
+//  центра сферы; после каждого шага — ТОЧНАЯ проекция на пересечение обеих
+//  связей (замкнутая формула, без итераций).
+//
+//  Отличия от универсальной версии (particle_sphere_final.cpp):
+//    - параметр R и все умножения/деления на invR исключены: на единичной
+//      сфере q совпадает с нормалью qh, |u|^2/R = |u|^2 — числа бит-в-бит;
+//    - горячий путь: ~45 арифметических операций + 1-2 sqrt на вызов;
+//    - допуски проекции сравниваются напрямую с единицей.
+//
+//  Точность: машинный уровень double (~1e-16 относительных).
+//  Оптимальный substeps: 1; значение 4 — запас при |a| >~ 1e8.
+//  Сборка: g++ -O3 -march=native -fno-math-errno -std=c++17
+// ============================================================================
+
+
+// ---------------------- правая часть (R = 1) --------------------------------
+// Система центра сферы: q' = u,  u' = A.
+// Связь |q| = 1 дважды по времени: q.A = -|u|^2  =>
+//   Lambda = (q.a) + |u|^2  — полная нормальная реакция (ККТ),
+//   A = a - Lambda*q = a_perp - |u|^2 q.
+// Предохранитель лимита (ККТ): при |v| на границе и v.A > 0 снимаем
+// компоненту du вдоль v множителем mu = v.A/|v|^2  =>  d|v|^2/dt = 0.
+
+
+static inline void deriv_unit(const SPos& relPos, const SPos& relVel,
+	const SPos& extAccel, const SPos& PhantomVelocity, SPos& relAccel)
+{
+	double lambda = relPos.DOT(extAccel) + relVel.LENPWR2();
+	relAccel.SET_AS_EXTRAPOLATED(extAccel, relPos, -lambda);   // A = a - lambda*n
+
+	SPos vel; vel.SET_AS_SUMM(relVel, PhantomVelocity);
+	double velLenPwr2 = vel.LENPWR2();
+	if (velLenPwr2 > 1.0 - 1e-12) {// холодная ветка при |v| < 1
+		double accelAlongVel = vel.DOT(relAccel);
+		if (accelAlongVel > 0.0)
+			relAccel.ADD_STEP(vel, -accelAlongVel / velLenPwr2);
+	}
+}
+
+
+// ---------------------- точная проекция на обе связи (R = 1) ----------------
+// Точное |q| = 1; u касательна (u.q = 0); |u + PhantomVelocity| <= 1.
+// В касательной плоскости ограничение |u + PhantomVelocity| = 1 — окружность с центром
+// B*q (B = PhantomVelocity.q) и радиусом sqrt(1 - B^2); ближайшая точка выписывается явно.
+// Итерации не нужны, обе связи выполняются точно при любом B.
+// Горячий путь: если |q|^2 отличается от 1 лишь на уровне округления,
+// нормировка с sqrt пропускается; дрейф внутри шага O(h^5) ~ 1e-35.
+// Ветке лимита нужен один sqrt: u = q*B + vt*sqrt((1-B^2)/|vt|^2) - PhantomVelocity.
+static inline void project_unit(SPos& relPos, SPos& relVel, const SPos& PhantomVelocity)
+{
+	const double radialErrPwr2 = relPos.LENPWR2() - 1.0;
+	if (radialErrPwr2 < -2e-14 || radialErrPwr2 > 2e-14)
+		relPos.MULT(1.0 / sqrt(radialErrPwr2 + 1.0));
+
+	relVel.ADD_STEP(relPos, -relVel.DOT(relPos));     // касательность
+
+	SPos vel; vel.SET_AS_SUMM(relVel, PhantomVelocity);
+	if (vel.LENPWR2() > 1.0) {
+		double wAlongNormal = PhantomVelocity.DOT(relPos);
+		SPos velTangent; velTangent.SET_AS_EXTRAPOLATED(vel, relPos, -wAlongNormal);
+		double tangentLenPwr2 = velTangent.LENPWR2();
+		if (tangentLenPwr2 > 1e-300) {
+			double tangentScale = sqrt(max(0.0, 1.0 - wAlongNormal * wAlongNormal) / tangentLenPwr2);
+			relVel.X = relPos.X * wAlongNormal + velTangent.X * tangentScale - PhantomVelocity.X;
+			relVel.Y = relPos.Y * wAlongNormal + velTangent.Y * tangentScale - PhantomVelocity.Y;
+			relVel.Z = relPos.Z * wAlongNormal + velTangent.Z * tangentScale - PhantomVelocity.Z;
+		}
+	}
+}
+
+// ---------------------- ПРОЦЕДУРА  РАСЧЕТА ЧАСТИЦЫ НА ФАНТОМНОМ БАРЬЕРЕ NP-----------------------------------
+// Вычисляет положение и скорость частицы в момент t1 = t0 + dt при R = 1.
+// Стоимость: 4 вызова deriv_unit (~12 флопов каждый) + 1-2 sqrt в горячем
+void CSP_Group::compute_1NP_MasterLinearStep(const PhantomMaster_1NP& PhantomAsMaster, SPos& out_ParticlePos, SPos& out_ParticleVel)
+{
+	// 1) переход в систему центра сферы; строгая геометрия связи
+	SPos relPos; relPos.SET_AS_DELTA(PhantomAsMaster.ParticleAtT0, PhantomAsMaster.PhantomAtT0);
+	double relPosLenPwr2 = relPos.LENPWR2();
+	if (relPosLenPwr2 > 1e-30)
+		relPos.MULT(1.0 / sqrt(relPosLenPwr2));
+	else
+		relPos.SET(1.0, 0.0, 0.0);
+
+	// 2) "удар": гашение нормальной относительной скорости (жёсткая скользкая связь)
+	SPos relVel; relVel.SET_AS_DELTA(PhantomAsMaster.ParticleVelocityAtT0, PhantomAsMaster.PhantomVelocity);
+
+	relVel.ADD_STEP(relPos, -relVel.DOT(relPos));
+	project_unit(relPos, relVel, PhantomAsMaster.PhantomVelocity);
+
+	// 3) интегрирование RK4 по состоянию (relPos, relVel); промежуточные стадии
+	//    НЕ проецируются — проекция только после полного шага.
+	int    nSubsteps = (PhantomAsMaster.substeps > 0) ? PhantomAsMaster.substeps : 1;
+	double step = PhantomAsMaster.dt / nSubsteps;
+	double halfStep = 0.5 * step;     // стадийный полушаг (инвариант цикла)
+	double stepDiv6 = step / 6.0;     // вес комбинатора RK4 (одно деление на вызов)
+	SPos   PhantomEndPos; PhantomEndPos.SET_AS_EXTRAPOLATED(PhantomAsMaster.PhantomAtT0, PhantomAsMaster.PhantomVelocity, PhantomAsMaster.dt); // смещение центра к t1 (инвариант)
+
+	for (int i = 0; i < nSubsteps; ++i) {
+		SPos k1u, k2u, k3u, k4u;
+		SPos velAtStage2, velAtStage3, velAtStage4;
+
+		deriv_unit(relPos, relVel, PhantomAsMaster.ExternAcc, PhantomAsMaster.PhantomVelocity, k1u);
+		velAtStage2.SET_AS_EXTRAPOLATED(relVel, k1u, halfStep);
+		SPos posAtStage2;
+		posAtStage2.SET_AS_EXTRAPOLATED(relPos, relVel, halfStep);
+		deriv_unit(posAtStage2, velAtStage2, PhantomAsMaster.ExternAcc, PhantomAsMaster.PhantomVelocity, k2u);
+		velAtStage3.SET_AS_EXTRAPOLATED(relVel, k2u, halfStep);
+		SPos posAtStage3;
+		posAtStage3.SET_AS_EXTRAPOLATED(relPos, velAtStage2, halfStep);
+		deriv_unit(posAtStage3, velAtStage3, PhantomAsMaster.ExternAcc, PhantomAsMaster.PhantomVelocity, k3u);
+		velAtStage4.SET_AS_EXTRAPOLATED(relVel, k3u, step);
+		SPos posAtStage4;
+		posAtStage4.SET_AS_EXTRAPOLATED(relPos, velAtStage3, step);
+		deriv_unit(posAtStage4, velAtStage4, PhantomAsMaster.ExternAcc, PhantomAsMaster.PhantomVelocity, k4u);
+
+		relPos.X += (relVel.X + 2.0 * velAtStage2.X + 2.0 * velAtStage3.X + velAtStage4.X) * stepDiv6;
+		relPos.Y += (relVel.Y + 2.0 * velAtStage2.Y + 2.0 * velAtStage3.Y + velAtStage4.Y) * stepDiv6;
+		relPos.Z += (relVel.Z + 2.0 * velAtStage2.Z + 2.0 * velAtStage3.Z + velAtStage4.Z) * stepDiv6;
+
+		relVel.X += (k1u.X + 2.0 * k2u.X + 2.0 * k3u.X + k4u.X) * stepDiv6;
+		relVel.Y += (k1u.Y + 2.0 * k2u.Y + 2.0 * k3u.Y + k4u.Y) * stepDiv6;
+		relVel.Z += (k1u.Z + 2.0 * k2u.Z + 2.0 * k3u.Z + k4u.Z) * stepDiv6;
+
+		project_unit(relPos, relVel, PhantomAsMaster.PhantomVelocity);
+	}
+
+	// 4) возврат в лабораторную систему
+	out_ParticlePos.SET_AS_SUMM(relPos, PhantomEndPos);
+	out_ParticleVel.SET_AS_SUMM(relVel, PhantomAsMaster.PhantomVelocity);
+}
+
+
 
 

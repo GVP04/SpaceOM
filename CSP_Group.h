@@ -34,9 +34,6 @@
 
 #define M_CMD_MAXCOUNT		0x1000
 
-extern int mRGB[16];
-extern int mRGBDark[16];
-
 UINT DoCommandThread(LPVOID pParam);
 
 #define M_INNER_STATE_MASK		0x0000000F
@@ -297,9 +294,10 @@ struct GR_Thread;
 
 #define GR_THREAD_ALL				0x00FF
 
+
 struct RelatedInfo
 {
-	int IdMaster;
+	unsigned int IdMaster;
 	int State;
 	SPRelation* RelationCurent;
 	SPRelation* RelationNext;
@@ -307,106 +305,122 @@ struct RelatedInfo
 
 struct RelatedList
 {
-	int nMasters;
-	int IdParticle;
+	size_t nMasters;
+	unsigned int IdParticle;
 	RelatedInfo* List;
-	int* PosByIdx;
+	unsigned int* PosByIdx;
+
+	const RelatedInfo& GetInfoByObjectId(unsigned int in_MasterId) const
+	{
+		return List[PosByIdx[in_MasterId]];
+	};
+	const RelatedInfo& GetInfoByArrayIdx(unsigned int in_ArrIdx) const
+	{
+		return List[in_ArrIdx];
+	};
 };
 
-
-struct BSP_PosByIdx
-{
-private:
-	int LineCount;
-	int SizeFull;
-	int SizeLine;
-	int* PosByIdIndex;
-	int* PBI_First;
-	int* PBI_Second;
-	int* IdxIdx;
-
-	void Reset()
-	{
-		if (PosByIdIndex) delete[] PosByIdIndex;
-		LineCount = 0;
-		SizeFull = 0;
-		SizeLine = 0;
-		PosByIdIndex = PBI_First = PBI_Second = IdxIdx = nullptr;
-	}
-
-public:
-	BSP_PosByIdx()
-	{
-		PosByIdIndex = nullptr;
-		Reset();
-	}
-	~BSP_PosByIdx()
-	{
-		Reset();
-	}
-
-	void SetCount(int in_Count)
-	{
-		Reset();
-
-		if (in_Count < 10) in_Count = 10;
-		LineCount = in_Count;
-		if (PosByIdIndex) delete[] PosByIdIndex;
-
-		SizeLine = LineCount * sizeof(int);
-		SizeFull = SizeLine * (LineCount + 2);
-
-		PosByIdIndex = new int[SizeFull + 100];
-		PBI_First = PosByIdIndex;
-		IdxIdx = PosByIdIndex + LineCount;
-		PBI_Second = IdxIdx + LineCount;
-
-		for (int i = 0, j = LineCount + LineCount; i < LineCount; i++, j += LineCount)
-			IdxIdx[i] = j;
-
-		Clear();
-	}
-
-	void Clear()
-	{
-		memset(PosByIdIndex, 0xFF, SizeLine);
-		for (int i = 0; i < LineCount; i++)
-			memset(PosByIdIndex + IdxIdx[i], 0xFF, SizeLine);
-	}
-
-
-};
+//
+//struct BSP_PosByIdx
+//{
+//private:
+//	int LineCount;
+//	int SizeFull;
+//	int SizeLine;
+//	int* PosByIdIndex;
+//	int* PBI_First;
+//	int* PBI_Second;
+//	int* IdxIdx;
+//
+//	void Reset()
+//	{
+//		if (PosByIdIndex) delete[] PosByIdIndex;
+//		LineCount = 0;
+//		SizeFull = 0;
+//		SizeLine = 0;
+//		PosByIdIndex = PBI_First = PBI_Second = IdxIdx = nullptr;
+//	}
+//
+//public:
+//	BSP_PosByIdx()
+//	{
+//		PosByIdIndex = nullptr;
+//		Reset();
+//	}
+//	~BSP_PosByIdx()
+//	{
+//		Reset();
+//	}
+//
+//	void SetCount(int in_Count)
+//	{
+//		Reset();
+//
+//		if (in_Count < 10) in_Count = 10;
+//		LineCount = in_Count;
+//		if (PosByIdIndex) delete[] PosByIdIndex;
+//
+//		SizeLine = LineCount * sizeof(int);
+//		SizeFull = SizeLine * (LineCount + 2);
+//
+//		PosByIdIndex = new int[SizeFull + 100];
+//		PBI_First = PosByIdIndex;
+//		IdxIdx = PosByIdIndex + LineCount;
+//		PBI_Second = IdxIdx + LineCount;
+//
+//		for (int i = 0, j = LineCount + LineCount; i < LineCount; i++, j += LineCount)
+//			IdxIdx[i] = j;
+//
+//		Clear();
+//	}
+//
+//	void Clear()
+//	{
+//		memset(PosByIdIndex, 0xFF, SizeLine);
+//		for (int i = 0; i < LineCount; i++)
+//			memset(PosByIdIndex + IdxIdx[i], 0xFF, SizeLine);
+//	}
+//
+//
+//};
 
 struct RelatedParticles
 {
 private:
-	int Count;
-	int nParticles;
+	size_t Count;
+	size_t nParticles;
 	RelatedList* List;
-	int* PosByIdIndex;
+	unsigned int* PosByIdIndex;
 	//BSP_PosByIdx Idx;
 public:
 
-	static int CalcPoolSize(int in_MaxCount)
+	static size_t CalcPoolSize(size_t in_MaxCount)
 	{
-		return in_MaxCount * ( sizeof(RelatedList) + SP_MAX_STUCK_MASTERS * sizeof(RelatedInfo) + sizeof(int));
+		return (in_MaxCount + 1) * (sizeof(RelatedList) + SP_MAX_STUCK_MASTERS * sizeof(RelatedInfo));
 	}
 
-	inline int GetCount() const { return nParticles; };
+	inline size_t GetCount() const { return nParticles; };
 
-	const RelatedList* GetRelatedListByNum(int in_Num) const
+	const RelatedList* GetRelatedListByNum(unsigned int in_Num) const
 	{
-		return in_Num >= 0 && in_Num < nParticles ? List + in_Num : nullptr;
+		return in_Num < nParticles ? List + in_Num : nullptr;
 	};
 
-	const RelatedList* GetRelatedListById(int in_Idx) const
+	const RelatedList* GetRelatedListById(unsigned int in_Idx) const
 	{
-		return in_Idx >= Count || in_Idx < 0 || PosByIdIndex[in_Idx] < 0 ? nullptr : List + PosByIdIndex[in_Idx];
+		return in_Idx >= Count || PosByIdIndex[in_Idx] >= nParticles ? nullptr : List + PosByIdIndex[in_Idx];
 	};
 
-	inline int GetNumById(int in_Idx) const
+	const RelatedList* GetRelatedListByParticleId(unsigned int in_Idx) const
 	{
-		return in_Idx >= Count || in_Idx < 0 ? -1 : PosByIdIndex[in_Idx];
+		return in_Idx >= Count || PosByIdIndex[in_Idx] >= nParticles ? nullptr : List + PosByIdIndex[in_Idx];
+	};
+
+
+
+	inline unsigned int GetNumById(unsigned int in_Idx) const
+	{
+		return in_Idx >= Count ? -1 : PosByIdIndex[in_Idx];
 	};
 
 	RelatedParticles()
@@ -430,14 +444,14 @@ public:
 		PosByIdIndex = nullptr;
 	};
 
-	int INIT(int in_Count)
+	size_t INIT(unsigned int in_Count)
 	{
 		RESET();
-		if (in_Count < 2) in_Count = 10;
+		if (in_Count < 2 || in_Count > 10000) in_Count = 10;
 		Count = in_Count;
 
 		List = (RelatedList*) new BYTE[RelatedParticles::CalcPoolSize(Count) + 100];
-		PosByIdIndex = new int[Count + 100];
+		PosByIdIndex = new unsigned int[Count + 100];
 
 		clear();
 
@@ -458,30 +472,32 @@ public:
 		}
 	};
 
-	int GetItemState(int in_IdParticle, int in_IdMaster)
+	int GetItemState(unsigned int in_IdParticle, unsigned int in_IdMaster)
 	{
 		int ret = 0;
 		
-		ASSERT(in_IdParticle < Count && in_IdMaster < Count && in_IdParticle >= 0 && in_IdMaster >= 0);
-
-		int NumPtr = PosByIdIndex[in_IdParticle];
-
-		if (NumPtr >= 0)
+		if (in_IdParticle < nParticles && in_IdMaster < nParticles)
 		{
-			int NumMaster;
+			unsigned int NumPtr = PosByIdIndex[in_IdParticle];
 
-			for (NumMaster = 0; NumMaster < List[NumPtr].nMasters && List[NumPtr].List[NumMaster].IdMaster < in_IdMaster; NumMaster++);
+			if (NumPtr < Count)
+			{
+				unsigned int NumMaster;
 
-			if (List[NumPtr].List[NumMaster].IdMaster == in_IdMaster)
-				ret = List[NumPtr].List[NumMaster].State;
+				for (NumMaster = 0; NumMaster < List[NumPtr].nMasters && List[NumPtr].List[NumMaster].IdMaster < in_IdMaster; NumMaster++);
+
+				if (NumMaster < List[NumPtr].nMasters && List[NumPtr].List[NumMaster].IdMaster == in_IdMaster)
+					ret = List[NumPtr].List[NumMaster].State;
+			}
 		}
+		ASSERT(in_IdParticle < nParticles && in_IdMaster < nParticles);
 
 		return ret;
 	}
 
-	int AddItem(int in_IdParticle, RelatedInfo & infoToAdd)
+	size_t AddItem(unsigned int in_IdParticle, RelatedInfo & infoToAdd)
 	{
-		int ret = -1;
+		size_t ret = 0;
 
 		if (in_IdParticle < Count && infoToAdd.IdMaster < Count)
 		{
@@ -500,7 +516,7 @@ public:
 			}
 			else
 			{
-				PosByIdIndex[in_IdParticle] = nParticles;
+				PosByIdIndex[in_IdParticle] = (unsigned int)nParticles;
 				pItem = List + nParticles;
 				nParticles++;
 				pItem->nMasters = 0;
@@ -521,18 +537,21 @@ public:
 		return ret;
 	};
 
-	int DeleteRelatedListItemById(int in_IdParticle, int ItemNum)
+	size_t DeleteRelatedListItemById(unsigned int in_IdParticle, unsigned int ItemNum)
 	{
-		int ret = -1;
-		if (in_IdParticle < Count && in_IdParticle >= 0 && PosByIdIndex[in_IdParticle] >= 0)
+		size_t ret = 0;
+		if (in_IdParticle < Count && PosByIdIndex[in_IdParticle] < nParticles)
 		{
 			RelatedList* BSL = List + PosByIdIndex[in_IdParticle];
 
-			while (++ItemNum < BSL->nMasters)
-				BSL->List[ItemNum - 1] = BSL->List[ItemNum];
+			if (BSL->nMasters > 0)
+			{
+				while (++ItemNum < BSL->nMasters)
+					BSL->List[ItemNum - 1] = BSL->List[ItemNum];
 
-			BSL->nMasters--;
-			ret = BSL->nMasters;
+				BSL->nMasters--;
+				ret = BSL->nMasters;
+			}
 		}
 		return ret;
 	}
@@ -637,9 +656,9 @@ public:
 		return toClear;
 	};
 
-	int AddItem(int in_Type, int in_IdParticle, RelatedInfo& infoToAdd)
+	size_t AddItem(int in_Type, int in_IdParticle, RelatedInfo& infoToAdd)
 	{
-		int ret = -1;
+		size_t ret = 0;
 
 		RelatedParticles* toAdd = GetRelated(in_Type);
 		if (toAdd) ret = toAdd->AddItem(in_IdParticle, infoToAdd);
@@ -1147,6 +1166,19 @@ public:
 };
 
 
+// ---------------------- Для расчета поведения частицы на фантомном барьере 1NP -----------------------------------
+struct PhantomMaster_1NP {
+	double dt;       // t1 - t0, 0 < dt <= 1e-7
+	SPos   PhantomAtT0;				// центр сферы в момент t0
+	SPos   PhantomVelocity;			// скорость центра сферы (постоянная); требуется |PhantomVelocity| <= 1
+	SPos   ParticleAtT0;			// положение частицы в момент t0 (на сфере: |p0 - c0| = 1)
+	SPos   ParticleVelocityAtT0;	// скорость частицы в момент t0
+	SPos   ExternAcc;        // внешнее ускорение (константа на интервале)
+	int    substeps; // 0 или 1 -> один шаг RK4 (оптимум); 4 — запас при |a| >~ 1e8
+	int    Reserve;
+};
+
+
 
 
 
@@ -1223,13 +1255,19 @@ public:
 	CRITICAL_SECTION m_cs;
 	CRITICAL_SECTION m_cs_Command;
 
+	SDrawTraceSettings m_TraceSettings;
 	SP_Calc* m_pCalc;
 	SP_CalcFind* m_pCalcFind;
 	CSpParticle* GetParticleById(int in_IdParticle) { return m_Array && in_IdParticle >= 0 && in_IdParticle < GetCount() ? m_Array[in_IdParticle] : nullptr; };
 
 public:
+	static void compute_1NP_MasterLinearStep(const PhantomMaster_1NP& PhantomAsMaster, SPos& out_ParticlePos, SPos& out_ParticleVel);
+
 	int GetIdByMaxDistance(double in_RelDist);
 	inline int GetCount() { return PartCntr.GetCount(); }
+	const ParticleCountByType GetPtrInitial() const { return PartCntr.GetInitial(); }
+	const ParticleCountByType GetPtrCurrent() const { return PartCntr.GetCurrent(); }
+
 	int GetCountMax() { return m_maxCount; }
 	int AddSpParticle(int in_Type, const SData& in_Ptr, SP_Calc* pCalc);
 	int RemoveSpParticle(int in_Idx);
@@ -1251,6 +1289,8 @@ public:
 		return ret;
 	};
 
+	int GetThreadsCur() { return m_ThreadsCur; }
+
 	void ResumeThreadsAfter()
 	{
 		for (int i = 0; i < m_ThreadsCur; i++)
@@ -1270,90 +1310,13 @@ public:
 	int Cmd_Execute(char* in_Command);
 	int Cmd_Do(int in_Count = 0);
 	int GetCalcState() { return m_CalcState; };
-	int SetCalcState(int in_State)
-	{
-		if (in_State == M_STATE_OFF) m_CalcState = M_STATE_OFF;
-		else
-		{
-			if ((in_State & M_STATE_READY))
-				m_CalcState |= M_STATE_READY;
-
-			if ((in_State & M_STATE_CALC))
-				m_CalcState |= M_STATE_CALC;
-
-			if ((in_State & M_STATE_BREAK))
-				m_CalcState |= M_STATE_BREAK;
-
-			if ((in_State & M_STATE_PAUSE))
-				m_CalcState |= M_STATE_PAUSE;
-
-			if ((in_State & M_STATE_DO_NEXT))
-				m_CalcState |= M_STATE_DO_NEXT;
-
-			if ((in_State & M_STATE_DO_REPORT))
-				m_CalcState |= M_STATE_DO_REPORT;
-
-			if ((in_State & M_STATE_CHANGED))
-				m_CalcState |= M_STATE_CHANGED;
-		}
-
-		return m_CalcState;
-	};
-	int ClearCalcState(int in_State)
-	{
-		m_CalcState &= (0xFFFFFFFF ^ in_State);
-
-		return m_CalcState;
-	};
-
-	double CalcCriticalDistTime(SPRelation & PrevRelation, double in_CalcTime, double *newTimePoint = NULL)
-	{
-		double RetKeyPoint;
-		TwoDoubleRoots result;
-		SPos dV = PrevRelation.Distance_3D;
-		dV.SET_AS_PROJECTION_OF(PrevRelation.RelativeVelocity_3D);
-		SPos dA = PrevRelation.Distance_3D;
-		dA.SET_AS_PROJECTION_OF(PrevRelation.Acceleration_3D);
-		dA.MULT(0.5);
-
-		result = QuadraticEequationSolution(dA.LEN(), dV.LEN(), m_pCalc->Critical.Distance - PrevRelation.DistancePwr1);
-		double newDeltaTime = result.root1.Dbl;
-		if ((isnan(newDeltaTime) || newDeltaTime < 0.0) && (isnan(newDeltaTime = result.root2.Dbl) || newDeltaTime < 0.0))
-		{
-			RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.15);
-		}
-		else if (newDeltaTime == 0.0)
-		{
-			RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep()) - m_pCalc->Time.GetMinStep() * 0.1;
-		}
-		else if (m_pCalc->Time.GetCurTime() + newDeltaTime <= in_CalcTime)
-		{
-			RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(newDeltaTime);
-		}
-		else
-		{
-			RetKeyPoint = m_pCalc->Time.GetNextTime_ByCorrectedDelta(m_pCalc->Time.GetStep() * 0.4321);
-		}
-
-		if (newTimePoint) *newTimePoint = newDeltaTime;
-
-		return RetKeyPoint;
-	}
-
-
-	int CheckHealth()
-	{
-		int ret = 0;
-		int m_Count = PartCntr.GetCount();
-		if (m_Array)
-			for (int i = 0; i < m_Count; i++)
-				if (m_Array[i]) ret++;
-
-		return m_Count - ret;
-	}
+	int SetCalcState(int in_State);
+	int ClearCalcState(int in_State);
+	double CalcCriticalDistTime(SPRelation& PrevRelation, double in_CalcTime, double* newTimePoint = NULL);
+	int CheckHealth();
 
 	int GetMaxTraceId();
-	void GetMinMaxTracePos(SPos & min_Pos, SPos & max_Pos, int idx_Start, int idx_End);
+	void GetMinMaxTracePos(SPos & min_Pos, SPos & max_Pos, const ViewPointData & VPData);
 	void SetViewPoint(double in_Percents, double in_Spread, int ArrTypes);
 	void SetViewPointRange(int in_Start, int in_End);
 
@@ -1367,11 +1330,12 @@ public:
 	int CalcRelationsMulti(double in_NextTimePoint, SPRelation* const in_CalcRelations, SPRelation* const in_PrevRelations, int in_CalcType, double& out_KeyPoint);
 	int CalcRelations(double in_NextTimePoint, SPRelation* const in_CalcRelations, SPRelation* const in_PrevRelations, int in_CalcType, double& out_KeyPoint);
 	void CalcRelationsInit();
+	int CheckNextDataDistance();
+
 	void InitItems(int in_Flags);
 	int CalcSingleRelation(CalceRelationParams & Params);
 	int CalcDataByRelations(int in_Type);
 	int CalcSingleDataByRelation(SData&  pCalcData, SPRelation& in_CalcRelations, SP_Calc* const pCalc);
-
 
 	//нужна процедура создания обратной траектории для добавляемых частиц
 	//int CSP_Group::CreateHistory(int in_nTimes)
@@ -1382,105 +1346,17 @@ public:
 
 	int ComputeParticleDataAtPhantomBarrier(SData & out_Data, int in_IdParticle, double in_NextTime, double* const out_KeyPoint);
 
-
 	int CheckTimes();
 
 	CSP_Group();
 	~CSP_Group();
 	CSpParticle* GetItem(int in_Idx);
-	void CheckBeforeCalc()
-	{
-		m_ThreadsMax = m_ThreadsMax_Initial;
-		if (GetCount() < m_ThreadsMax) m_ThreadsMax = GetCount();
-		CheckThreads();
-	};
+	void CheckBeforeCalc();
 
-	void PrepareForCalc(int in_CalcOrFind)
-	{
-		EnterCriticalSection(&m_cs);
-		EnterCriticalSection(&m_cs_Command);
+	void PrepareForCalc(int in_CalcOrFind);
 
-		ClearCalcState(M_STATE_READY);
-
-
-
-		while (GetCount() > 0)
-			RemoveSpParticle(GetCount() - 1);
-
-
-		SData initData;initData.CLEAR();
-
-		while (PartCntr.GetCount(SP_TYPE_POSITIVE) < PartCntr.GetInitial().GetCount(SP_TYPE_POSITIVE))
-		{
-			AddSpParticle(SP_TYPE_POSITIVE, initData, m_pCalc);
-		}
-
-		while (PartCntr.GetCount(SP_TYPE_NEGATIVE) < PartCntr.GetInitial().GetCount(SP_TYPE_NEGATIVE))
-		{
-			AddSpParticle(SP_TYPE_NEGATIVE, initData, m_pCalc);
-		}
-
-		InitItems(SP_CLEAR_SOFT);
-
-
-		if (in_CalcOrFind == 0)
-		{
-			if (m_pCalc->sRandSeed_Calc < 0)
-			{
-				for (int i = 0; i < GetCount(); i++)
-				{
-					char tmps[500];
-					SData initData;
-					initData.CLEAR();
-					sprintf_s(tmps, 500, "p%d_POS", i);
-					ReadCalcParam(m_pCalc->CalcParams, tmps, initData.Position, 0.0);
-
-					sprintf_s(tmps, 500, "p%d_SPEED", i);
-					ReadCalcParam(m_pCalc->CalcParams, tmps, initData.Velocity, 0.0000001);
-					initData.AbsSpeed = initData.Velocity.LEN();
-					initData.Velocity_Linear = initData.Velocity;
-
-					SetParticleData(i, SP_DATA_ALL, initData);
-				}
-				CalcRelationsInit();
-			}
-			else
-			{
-				InitPosSpeedRandom(m_pCalc->sRandSeed_Calc, m_pCalc->CalcFindSet);
-				RepairPositions();
-			}
-
-			CalcDataByRelations(GR_PS_RELATION_CURRENT);
-			CalcRelationsInit();//??????
-			CalcDataByRelations(GR_PS_RELATION_CURRENT);
-
-			m_pCalc->CalcCounter.InitLoop();
-			m_pCalc->Time.FixStartTime();
-		}
-		else if (in_CalcOrFind == 1)
-		{
-			InitPosSpeedRandom(m_pCalcFind->sRandSeed == -1 ? m_pCalcFind->stat.Count : -1, m_pCalcFind->Settings);
-			RepairPositions();
-
-			CalcRelationsInit();//??????
-			CalcDataByRelations(GR_PS_RELATION_CURRENT);
-			CalcRelationsInit();//??????
-
-			SetCalcState(M_STATE_READY);
-
-			ZeroMemory(&m_pCalc->Stat, sizeof(SP_CalcStat));
-
-			CollectStat(STAT_TYPE_ALL_CURRENT | STAT_TYPE_SETPARTICLE);
-
-			m_pCalcFind->FindCounter.InitLoop();
-			m_pCalc->Time.FixStartTimeCur();
-		}
-
-		CheckBeforeCalc();
-
-		LeaveCriticalSection(&m_cs_Command);
-		LeaveCriticalSection(&m_cs);
-	};
+	void ReadParticleData(const char * in_Settings, int in_ParticleId);
+	void ReadParticleLook(const char * in_Settings, int in_ParticleId);
 
 };
 

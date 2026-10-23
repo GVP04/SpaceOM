@@ -4,7 +4,6 @@
 
 #define UseTemplates_in_H 
 
-
 //пожалуй, икосаэдр теоретичски максимальная по числу вершин фигура при внешенй равноудаленной плотности вершин и при удалении вершин от центра на длину ребра
 #define SP_MAX_STUCK_MASTERS		12
 
@@ -116,6 +115,7 @@
 
 #define SDA_DEF_AMOUNT		0x100000
 #define SD_PARAMSLEN		0x10000
+#define SD_PARAMSLENDECODED	0x40000
 
 
 //Флаги расчета CalcSingleRelation
@@ -354,9 +354,12 @@ struct SMinMaxRelation
 #define SP_DRFLG_GROUP_HISTORY_ACC		0x00000200 
 #define SP_DRFLG_GROUP_HISTORY_TRACE	0x00000400 
 
+#define SP_DRAW_ALL			0x0000FF00 
 #define SP_DRAW_TEXT		0x00000100 
 #define SP_DRAW_CLEARBKG	0x00000200 
 #define SP_DRAW_GROUPINFO	0x00000400 
+#define SP_DRAW_GROUPTRACE	0x00000800 
+#define SP_DRAW_LINKS		0x00001000 
 
 #define SP_DRAW_XYZ			0x00000003 
 #define SP_DRAW_XY			0x00000000 
@@ -364,13 +367,6 @@ struct SMinMaxRelation
 #define SP_DRAW_YZ			0x00000002 
 
 #define SP_DRAW_MAX_ID		0x10000000
-
-
-#define SP_DRAW_PARTICLE_MASK	0x000F0000
-#define SP_DRAW_INSIDE			0x00010000
-#define SP_DRAW_ULTIMATE		0x00020000
-#define SP_DRAW_BEFREE			0x00040000
-#define SP_DRAW_BESLAVE			0x00080000
 
 #define SP_DRAW_PART_ALL		0x07000000
 #define SP_DRAW_PART_MS			0x03000000
@@ -406,6 +402,122 @@ struct ViewPointData
 };
 
 
+
+struct SDrawElementSettings
+{
+	int Width;
+	int Color;
+	int Type;
+	int Rerserve;
+
+	void INIT()
+	{
+		Width = 0;
+		Color = 0;
+		Type = 0;
+		Rerserve = 0;
+	}
+};
+
+
+#define DTS_ETYPE_MASK			0x000000FF
+#define DTS_ETYPE_NORM			0x00000001
+#define DTS_ETYPE_SLAVE			0x00000002
+#define DTS_ETYPE_INSIDE		0x00000004
+#define DTS_ETYPE_VELOSITY		0x00000008
+#define DTS_ETYPE_ACCELERATION	0x00000010
+#define DTS_ETYPE_PHLINK		0x00000020
+
+struct SDrawTraceSettings
+{
+	SDrawElementSettings Normal;
+	SDrawElementSettings Slave;
+	SDrawElementSettings Inside;
+	SDrawElementSettings Velocity;
+	SDrawElementSettings Acceleration;
+	SDrawElementSettings PhantomLink;
+
+	SDrawTraceSettings()
+	{
+		INIT();
+	}
+
+	void INIT()
+	{
+		Normal.INIT();
+		Slave.INIT();
+		Inside.INIT();
+		Velocity.INIT();
+		Acceleration.INIT();
+		PhantomLink.INIT();
+	}
+
+	void SET(int in_Variant)
+	{
+		const int mRGB[16] = {
+			RGB(200, 0, 0),RGB(0, 200, 0),RGB(0, 0, 200),RGB(200, 200, 0),RGB(200, 0, 200),RGB(0, 200, 200),
+			RGB(200, 100, 0),RGB(200, 0, 100),RGB(200, 100, 100),RGB(100, 200, 0),RGB(0, 200, 100),RGB(100, 0, 200),
+			RGB(0, 100, 200),RGB(0, 100, 100),RGB(100, 0, 100),RGB(100, 100, 0),
+		};
+
+		const int mRGBDark[16] = {
+			RGB(111, 0, 0),RGB(0, 111, 0),RGB(0, 0, 111),RGB(111, 111, 0),RGB(111, 0, 111),RGB(0, 111, 111),
+			RGB(111, 51, 0),RGB(111, 0, 51),RGB(111, 51, 51),RGB(51, 111, 0),RGB(0, 111, 51),RGB(51, 0, 111),
+			RGB(0, 51, 111),RGB(0, 51, 51),RGB(51, 0, 51),RGB(51, 51, 0),
+		};
+
+
+		Normal.Color = mRGB[in_Variant % 16];
+		Slave.Color = mRGB[in_Variant % 16];
+		Inside.Color = mRGBDark[in_Variant % 16];
+		Velocity.Color = mRGB[in_Variant % 16];
+		Acceleration.Color = mRGB[in_Variant % 16];
+		PhantomLink.Color = mRGB[in_Variant % 16];
+
+		Normal.Width = 2;
+		Slave.Width = 1;
+		Inside.Width = 1;
+		Velocity.Width = 1;
+		Acceleration.Width = 1;
+		PhantomLink.Width = 1;
+
+		Normal.Type = PS_SOLID;
+		Slave.Type = PS_SOLID;
+		Inside.Type = PS_SOLID;
+		Velocity.Type = PS_DASH;
+		Acceleration.Type = PS_DASH;
+		PhantomLink.Type = PS_DASHDOTDOT;
+	}
+
+	int SET(const char* SettingsString)
+	{
+		int ret = 0;
+		if (SettingsString)
+		{
+			const char* subname[] = { "NORMAL.","SLAVE.", "INSIDE.", "VELOCITY.", "ACCELERATION.", "PHANTOMLINK.", "", };
+			SDrawElementSettings* pTypes = &Normal;
+
+			int TypeNum = 0;
+
+			while (*subname[TypeNum])
+			{
+				char subnameFull[100];
+				strcpy_s(subnameFull, 100, subname[TypeNum]);
+				strcat_s(subnameFull, 100, "TYPE");
+				ret += ReadCalcParam(SettingsString, subnameFull, pTypes[TypeNum].Type, 0, READPARAMS_NOT_USE_DEFS);
+				strcpy_s(subnameFull, 100, subname[TypeNum]);
+				strcat_s(subnameFull, 100, "WIDTH");
+				ret += ReadCalcParam(SettingsString, subnameFull, pTypes[TypeNum].Width, 0, READPARAMS_NOT_USE_DEFS);
+				strcpy_s(subnameFull, 100, subname[TypeNum]);
+				strcat_s(subnameFull, 100, "COLOR");
+				ret += ReadCalcParam(SettingsString, subnameFull, pTypes[TypeNum].Color, 0, READPARAMS_NOT_USE_DEFS);
+				TypeNum++;
+			}
+		}
+		return ret;
+	}
+};
+
 struct SDrawSettings
 {
 	SPos m_00_Pos; //позиция нулевой координаты на картинке
@@ -425,7 +537,6 @@ struct SDrawSettings
 	int ShowAccFor;
 	int ShowGroupArrows;
 	int ShowLinksTo;
-	int ShowFlags;
 	int nLinks;
 	int iShowFlags;
 
@@ -434,9 +545,9 @@ struct SDrawSettings
 		m_00_Pos = {0};
 		ViewMltpl = 1.0;
 		ViewMltpl_Ext = 0.1;
-		BMP_Size.X = 1400;
-		BMP_Size.Y = 1400;
-		BMP_Size.Z = 1400;
+		BMP_Size.X = 2000;
+		BMP_Size.Y = 1200;
+		BMP_Size.Z = 1200;
 		PosMin = { 0 }; 
 		PosMax = { 0 }; 
 		WindowPos = { 0 };
@@ -447,9 +558,16 @@ struct SDrawSettings
 		ShowGroupArrows = 0xFFFFFFFF;
 		ShowLinksFrom = 0x1;
 		ShowLinksTo = 0;
-		ShowFlags = 0xFFFFFFFF;
 		nLinks = 10;
-		iShowFlags = SP_DRAW_TEXT | SP_DRAW_CLEARBKG | SP_DRAW_GROUPINFO;
+
+		iShowFlags = SP_DRAW_LINKS | SP_DRAW_TEXT | SP_DRAW_CLEARBKG | SP_DRAW_GROUPINFO;
+	}
+
+	void SetShowFlags(int in_Flags)
+	{
+		iShowFlags &= ~SP_DRAW_ALL;
+		iShowFlags |= (in_Flags & SP_DRAW_ALL);
+		iShowFlags |= SP_DRAW_CLEARBKG;
 	}
 
 };
@@ -688,10 +806,6 @@ public:
 		if (MinStepSet < SP_PREC_TIME_MLTPL) MinStepSet = SP_PREC_TIME_MLTPL;
 		if (MinStep < MinStepSet) MinStep = MinStepSet;
 
-		TraceMinStep = 0.0000001;
-		HistoryMinStep = 0.1;
-		TraceBaseStep = 0.001;
-		RelatedMaxStep = 0.00001;
 		PrevPrevStep = PrevStep = NextStep = MinStep;
 		NextStep4321 = NextStep * 0.4321;
 		SetMinStepDeltaMinus();
@@ -705,6 +819,10 @@ public:
 
 	void RESET()
 	{
+		RelatedMaxStep = 0.00001;
+		TraceBaseStep = 0.001;
+		TraceMinStep = 0.0000001;
+		HistoryMinStep = 0.1;
 		CLEAR();
 		SetMinStep(SP_PREC_TIME_MLTPL);
 		SetMaxStep(0.01);
@@ -845,7 +963,7 @@ public:
 	double SetNextTimeEx(double in_NextTime)
 	{
 		double delta = NextTime - in_NextTime;
-		if (delta != 0.0)
+		if (fabs(delta) > 1.0e-14)
 		{
 			if (delta < 0)
 				SetNextTimeForce(in_NextTime);
@@ -1102,7 +1220,7 @@ struct SP_Calc
 {
 
 	//Runtime
-	SP_CalcStat Stat;
+	SP_CalcStat *Stat;
 	SPTime Time;
 
 	CSP_Group* Group;
@@ -1121,6 +1239,7 @@ struct SP_Calc
 
 	//settings&rules//////////////////////
 	char* CalcParams;
+	char* CalcParamsDecoded;
 
 	int AccCalcType; //0 нет влияния плотности на время/скорость. 1 есть влияние умножене. 2 есть влияние умножене. 
 	int DensityCalcType; //
@@ -1136,12 +1255,15 @@ struct SP_Calc
 
 	int nIterations;
 	int OutPutFlags;
+	int InitialCheckFlags;
+	SPos ExtConstAcc;
+	//int AlighmentRes1;
 
-	int AlighmentRes1;
 
 	SP_Calc()
 	{
-		Stat.CLEAR();
+		Stat = new SP_CalcStat;
+		Stat->CLEAR();
 		Time.RESET();
 		nIterations = 1000000;
 
@@ -1150,8 +1272,10 @@ struct SP_Calc
 
 		refresh = { 0 };
 		ShotRefresh = { 0 };
+		ExtConstAcc = { 0 };
 
 		CalcParams = nullptr;
+		CalcParamsDecoded = nullptr;
 
 		ParentSpaceThickness = 0.0;
 		AccCalcType = 0; 
@@ -1163,8 +1287,13 @@ struct SP_Calc
 		DensityDerivLevel = 0;
 		WindType = 0;
 	
+		InitialCheckFlags = 1;
 		OutPutFlags = 0;
-		AlighmentRes1 = 0;
+	}
+	~SP_Calc()
+	{
+		delete Stat;
+		Stat = nullptr;
 	}
 };
 
@@ -1185,7 +1314,9 @@ struct SP_CalcFind
 
 	CFindDlg* DlgFind;
 	char* FindParams;
+	char* FindParamsDecoded;
 	int m_FIND_REFRESH;
+	int m_FIND_REFRESH_Set;
 	int sRandSeed;
 
 
@@ -1195,6 +1326,7 @@ struct SP_CalcFind
 		stat = {0};
 		m_FIND_REFRESH = 5;
 		FindParams = nullptr;
+		FindParamsDecoded = nullptr;
 		sRandSeed = -1;
 		stat = { 0 };
 	};
@@ -1361,6 +1493,7 @@ private:
 
 public:
 	int m_CountRelated;
+	SDrawTraceSettings m_TraceSettings;
 
 public:
 	//SData* GetDataByIdLinear(int in_Id);

@@ -24,7 +24,8 @@ CSpParticle::CSpParticle(int in_MaxItems, int in_TypeFlags)
 	m_NewPointState = SP_NEWPOINT_STATE_ON;
 	NewPoint_Clear();
 	m_NextData.CLEAR();
-	m_Data = new SPTraceArrayDynEx<SData, double>(in_MaxItems < 5 ? 1000 : in_MaxItems + 100, &m_pCalc->Time);
+	int nItms = in_MaxItems < 5 ? 1000 : in_MaxItems + 100;
+	m_Data = new SPTraceArrayDynEx<SData, double>(nItms, &m_pCalc->Time);
 }
 
 CSpParticle::~CSpParticle()
@@ -195,7 +196,7 @@ char* CSpParticle::GetStateDescription(char* out_Str, int in_StrLen, double in_R
 //напоминание -- время изменения плотности == расстоянию
 int CSpParticle::FindViewPointByTime(SData& out_Data, const SData& in_Pos, double in_ViewTime, double in_StartTime, double in_EndTime, int* const out_LowIdx)
 {
-	ASSERT(in_StartTime < in_EndTime);
+	ASSERT(in_StartTime < in_EndTime || in_StartTime == 0.0);
 
 	int ret = SP_STATE_ОК;
 	SData* VPDataID0 = GetDataById(0);
@@ -248,71 +249,78 @@ int CSpParticle::FindViewPointByTime(SData& out_Data, const SData& in_Pos, doubl
 				if ((idMinRet & 0xF0000000) == 0x90000000)
 					idMin = (idMinRet & 0x0FFFFFFF);
 
-				if (out_LowIdx)
-					*out_LowIdx = idMin;
-
-				if (idMin < GetCurPos())
+				if (idMinRet < 0)
 				{
-					if ((idMinRet & 0xF0000000) == 0x90000000)
-						out_Data = *GetDataById(idMin);
-					else
-					if (idMin >= 0)
-					{// есть пересечение в диапазоне [idMin]...[idMin+1] /// простой линйный расчет без учета ускорения
-						//правильно с учетом ускорения. ускорение ускорения пропорционально квадрату скорости.
-						//пока расчет позиции по спрямленной  GetDataByIdLinear(int in_Id)
-						SData LowBorder = *GetDataById(idMin);
-						SData UpBorder = *GetDataById(idMin + 1);
-
-						double dt = GetLinearViewTime(in_Pos, LowBorder);
-						double newVP = in_Pos.TimePoint + dt;
-
-						if (fabs(dt) != SP_MAX_TIME_DISTANCE) //&& newVP <= UpBorder.TimePoint)
-						{
-							if (newVP >= UpBorder.TimePoint)
-							{
-								//ASSERT(newVP <= UpBorder.TimePoint + 0.00001 || UpBorder.AbsSpeed >= m_pCalc->Critical.Speed); //следствие спрямления 
-								out_Data = UpBorder;
-								out_Data.LinearMove(m_pCalc->Time.GetMinStep() * -0.1);
-							}
-							else 
-							if (newVP >= LowBorder.TimePoint)
-							{
-								out_Data = LowBorder;
-								out_Data.LinearMove(newVP - out_Data.TimePoint);
-								double dDelta, dDeltaPrev = 1.0e90;	////dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
-								int AssertCntr = 0;
-								double prev_newVP;
-
-								while ((dDelta = fabs(in_ViewTime - newVP - in_Pos.Position.GetDistance(out_Data.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
-								{//коррекция результатов сжатия траектории
-									ASSERT(AssertCntr++ < 20);
-									dDeltaPrev = dDelta;
-									prev_newVP = newVP;
-
-									newVP = in_Pos.TimePoint + GetLinearViewTime(in_Pos, out_Data);
-									out_Data.LinearMove(newVP - out_Data.TimePoint);
-								}
-
-								if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
-									out_Data.LinearMove(prev_newVP - out_Data.TimePoint);
-							}
-							else
-							{
-								out_Data = LowBorder;
-								out_Data.LinearMove(m_pCalc->Time.GetMinStep() * -0.1);
-							}
-						}
-						else
-							ret |= SP_STATE_FAR_AWAY;
-					}
-					else
-						ret |= SP_STATE_FAR_AWAY;
+					ret |= SP_STATE_FAR_AWAY;
 				}
 				else
-				{//время больше времени в последней позиции масиива траектории
-					ret = SP_STATE_HIGH_VIEW | SP_STATE_ERROR_MINOR;
-					double KeyPoint = 0.0;
-					GetNextDataByTime(out_Data, in_ViewTime, &KeyPoint);
+				{
+					if (out_LowIdx)
+						*out_LowIdx = idMin;
+
+					if (idMin < GetCurPos())
+					{
+						if ((idMinRet & 0xF0000000) == 0x90000000)
+							out_Data = *GetDataById(idMin);
+						else
+							if (idMin >= 0)
+							{// есть пересечение в диапазоне [idMin]...[idMin+1] /// простой линйный расчет без учета ускорения
+								//правильно с учетом ускорения. ускорение ускорения пропорционально квадрату скорости.
+								//пока расчет позиции по спрямленной  GetDataByIdLinear(int in_Id)
+								SData LowBorder = *GetDataById(idMin);
+								SData UpBorder = *GetDataById(idMin + 1);
+
+								double dt = GetLinearViewTime(in_Pos, LowBorder);
+								double newVP = in_Pos.TimePoint + dt;
+
+								if (fabs(dt) != SP_MAX_TIME_DISTANCE) //&& newVP <= UpBorder.TimePoint)
+								{
+									if (newVP >= UpBorder.TimePoint)
+									{
+										//ASSERT(newVP <= UpBorder.TimePoint + 0.00001 || UpBorder.AbsSpeed >= m_pCalc->Critical.Speed); //следствие спрямления 
+										out_Data = UpBorder;
+										out_Data.LinearMove(m_pCalc->Time.GetMinStep() * -0.1);
+									}
+									else
+										if (newVP >= LowBorder.TimePoint)
+										{
+											out_Data = LowBorder;
+											out_Data.LinearMove(newVP - out_Data.TimePoint);
+											double dDelta, dDeltaPrev = 1.0e90;	////dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
+											int AssertCntr = 0;
+											double prev_newVP;
+
+											while ((dDelta = fabs(in_ViewTime - newVP - in_Pos.Position.GetDistance(out_Data.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
+											{//коррекция результатов сжатия траектории
+												ASSERT(AssertCntr++ < 20);
+												dDeltaPrev = dDelta;
+												prev_newVP = newVP;
+
+												newVP = in_Pos.TimePoint + GetLinearViewTime(in_Pos, out_Data);
+												out_Data.LinearMove(newVP - out_Data.TimePoint);
+											}
+
+											if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
+												out_Data.LinearMove(prev_newVP - out_Data.TimePoint);
+										}
+										else
+										{
+											out_Data = LowBorder;
+											out_Data.LinearMove(m_pCalc->Time.GetMinStep() * -0.1);
+										}
+								}
+								else
+									ret |= SP_STATE_FAR_AWAY;
+							}
+							else
+								ret |= SP_STATE_FAR_AWAY;
+					}
+					else
+					{//время больше времени в последней позиции масиива траектории
+						ret = SP_STATE_HIGH_VIEW | SP_STATE_ERROR_MINOR;
+						double KeyPoint = 0.0;
+						GetNextDataByTime(out_Data, in_ViewTime, &KeyPoint);
+					}
 				}
 			}
 			ASSERT(!isnan(out_Data.TimePoint));
@@ -346,18 +354,25 @@ int CSpParticle::FindViewPointByTimeLinear_LE0(SData & out_Data, const SData & i
 			double dDelta, dDeltaPrev = 1.0e90, prev_newVP;
 			int AssertCntr = 0;
 
-			while ((dDelta = fabs(in_ViewTime - newVP - in_Pos.Position.GetDistance(out_Data.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
-			{//коррекция результатов сжатия траектории
-				ASSERT(AssertCntr++ < 20);
-				dDeltaPrev = dDelta;
-				prev_newVP = newVP;
+			//if (newVP > 0.0)
+			{
+				while (!isinf(newVP) && (dDelta = fabs(in_ViewTime - newVP - in_Pos.Position.GetDistance(out_Data.Position))) > 1.0e-14 && dDelta < dDeltaPrev)
+				{//коррекция результатов сжатия траектории
+					ASSERT(AssertCntr++ < 20);
+					dDeltaPrev = dDelta;
+					prev_newVP = newVP;
 
-				newVP = in_Pos.TimePoint + GetLinearViewTime(in_Pos, out_Data);
-				out_Data.LinearMove(newVP - out_Data.TimePoint);
+					newVP = in_Pos.TimePoint + GetLinearViewTime(in_Pos, out_Data);
+					if (isinf(newVP))
+						dDelta = 0.0;
+					else
+						out_Data.LinearMove(newVP - out_Data.TimePoint);
+
+				}
+
+				if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
+					out_Data.LinearMove(prev_newVP - out_Data.TimePoint);
 			}
-
-			if (dDelta > 1.0e-14 && dDelta != dDeltaPrev)
-				out_Data.LinearMove(prev_newVP - out_Data.TimePoint);
 		}
 		else
 		{
@@ -389,49 +404,58 @@ int CSpParticle::FindViewPointMinIdByTime(const SPos& in_Pos, double in_ViewTime
 			//dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
 			double dDelta = in_ViewTime - tmpData->TimePoint - in_Pos.GetDistance(tmpData->Position);
 
-			if (dDelta < 0)
+			if (dDelta > 0)
+			{
+				ret = MinID;
+				tmpData = GetDataById(MinID + 1); //чаще всего это верхняя граница
+				if (tmpData)
+				{
+					//dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
+					dDelta = in_ViewTime - tmpData->TimePoint - in_Pos.GetDistance(tmpData->Position);
+
+					if (dDelta <= 0) 
+						MaxID = MinID;
+					else
+						ret = MinID = MinID + 1;
+
+					if (MinID < MaxID)
+					{
+						int idMid = MinID + 2; //еще одна быстрая попытка
+						if (idMid > MaxID)
+							idMid = ((MaxID - MinID + 1) >> 1) + MinID;
+
+						while (MinID < MaxID)
+						{
+							tmpData = GetDataById(idMid);
+							ASSERT(tmpData);
+							//dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
+							dDelta = in_ViewTime - tmpData->TimePoint - in_Pos.GetDistance(tmpData->Position);
+
+							if (dDelta >= 0.0) //(dT > dDist)
+								ret = MinID = idMid;
+							else // if (dT < dDist) так как вероятносьт попадания в равенство стремится к 0
+							{
+								if (MaxID != idMid)
+									MaxID = idMid;
+								else
+									MaxID--;
+							}
+							//else MaxID = MinID = idMid;
+							idMid = ((MaxID - MinID + 1) >> 1) + MinID;
+						}
+					}
+				}
+			}
+			else if (dDelta < 0)
 			{//!!!??????как результат сжатия массива траектории 
 				ret = -2;
 				SData* tmpDataPrev = GetDataById(MinID - 1);
 				if (tmpDataPrev && tmpData->TimePoint - tmpDataPrev->TimePoint > dDelta * 128.0)
 					ret = (0x90000000 | MinID);
 			}
-			else
+			else //if (dDelta == 0)
 			{
 				ret = MinID;
-				tmpData = GetDataById(MinID + 1); //чаще всего это верхняя граница
-				dDelta = in_ViewTime - tmpData->TimePoint - in_Pos.GetDistance(tmpData->Position);
-				if (dDelta < 0)
-					MaxID = MinID;
-				else
-					ret = MinID = MinID + 1;
-
-				if (MinID < MaxID)
-				{
-					int idMid = MinID + 2; //еще одна быстрая попытка
-					if (idMid > MaxID)
-						idMid = ((MaxID - MinID + 1) >> 1) + MinID;
-
-					while (MinID < MaxID)
-					{
-						tmpData = GetDataById(idMid);
-						ASSERT(tmpData);
-						//dDelta < 0 разница во времени меньше расстояния. Не успеет добежать информация.
-						dDelta = in_ViewTime - tmpData->TimePoint - in_Pos.GetDistance(tmpData->Position);
-
-						if (dDelta >= 0.0) //(dT > dDist)
-							ret = MinID = idMid;
-						else // if (dT < dDist) так как вероятносьт попадания в равенство стремится к 0
-						{
-							if (MaxID != idMid)
-								MaxID = idMid;
-							else
-								MaxID--;
-						}
-						//else MaxID = MinID = idMid;
-						idMid = ((MaxID - MinID + 1) >> 1) + MinID;
-					}
-				}
 			}
 
 		}
@@ -931,7 +955,7 @@ int CSpParticle::ItgrlFull(SData& Result, const SData& DataSrc, double in_Time, 
 				tmpSpeed.Z = SrcVelocity->Z + MaxSpeedDeltaTime * (DataSrc.Accel_2_3D.Z + tmpJerk.Z * MaxSpeedDeltaTime);
 				CurSpeed = tmpSpeed.LEN();
 			}
-			if (out_KeyPoint)
+			if (out_KeyPoint && (deltaTime - MaxSpeedDeltaTime)  > 1.0e-12 )
 			{
 				*out_KeyPoint = DataSrc.TimePoint + MaxSpeedDeltaTime;
 				if (*out_KeyPoint == DataSrc.TimePoint)
@@ -1048,11 +1072,11 @@ double SPRelation::Calc_RelativeDensity(int in_CalcType)
 			else
 				DensityAtBasePoint = DistancePwr2;
 			break;
-		case 1://dens = 1 - 1 / (1 + S^2)
-			DensityAtBasePoint = SP_DENSITY_MAX / (SP_DENSITY_MAX + DistancePwr2);
-			break;
-		case 2://dens = 1 - 1 / (1 + S) ^ 2      0.0 < DensityAtBasePoint < 1
+		case 1://dens = 1 - 1 / (1 + S) ^ 2      0.0 < DensityAtBasePoint < 1
 			DensityAtBasePoint = SP_DENSITY_MAX / ((SP_DENSITY_MAX + DistancePwr1) * (SP_DENSITY_MAX + DistancePwr1));
+			break;
+		case 2://dens = 1 - 1 / (1 + S^2)
+			DensityAtBasePoint = SP_DENSITY_MAX / (SP_DENSITY_MAX + DistancePwr2);
 			break;
 		}
 		break;
@@ -1067,11 +1091,11 @@ double SPRelation::Calc_RelativeDensity(int in_CalcType)
 			else
 				DensityAtBasePoint = SP_DENSITY_MAX - DistancePwr2;
 			break;
-		case 1://dens = 1 - 1 / (1 + S^2)
-			DensityAtBasePoint = SP_DENSITY_MAX - SP_DENSITY_MAX / (SP_DENSITY_MAX + DistancePwr2);
-			break;
-		case 2://dens = 1 - 1 / (1 + S) ^ 2      0.0 < DensityAtBasePoint < 1
+		case 1://dens = 1 - 1 / (1 + S) ^ 2      0.0 < DensityAtBasePoint < 1
 			DensityAtBasePoint = SP_DENSITY_MAX - SP_DENSITY_MAX / ((SP_DENSITY_MAX + DistancePwr1) * (SP_DENSITY_MAX + DistancePwr1));
+			break;
+		case 2://dens = 1 - 1 / (1 + S^2)
+			DensityAtBasePoint = SP_DENSITY_MAX - SP_DENSITY_MAX / (SP_DENSITY_MAX + DistancePwr2);
 			break;
 		}
 		break;
@@ -1101,14 +1125,14 @@ double SPRelation::Calc_RelativeAcceleration(int in_CalcType)
 					AccelerationValue = -SP_DENSITY_MAX / (BarierDistance * BarierDistance);
 			}
 			break;
+		case 1: //AccelerationValue   !!!-inf>>>!!! 0 >>> +inf
+			AccelerationValue = 1.0 / (1.0 - DensityAtBasePoint);
+			break;
 		case 2: //AccelerationValue !!!-inf>>>!!! 0 >>> +inf
 			if (DensityAtBasePoint == 1.0)
 				AccelerationValue = 1.0e50;
 			else
 				AccelerationValue = 1.0 / (1.0 - DensityAtBasePoint) + 1.0;
-			break;
-		case 1: //AccelerationValue   !!!-inf>>>!!! 0 >>> +inf
-			AccelerationValue = DensityAtBasePoint - 1.0;
 			break;
 		}
 		break;
@@ -1128,14 +1152,14 @@ double SPRelation::Calc_RelativeAcceleration(int in_CalcType)
 					AccelerationValue = SP_DENSITY_MAX / (BarierDistance * BarierDistance);
 			}
 			break;
+		case 1: //AccelerationValue   !!!-inf>>>!!! 0 >>> +inf
+			AccelerationValue = -1.0 / (1.0 - DensityAtBasePoint);
+			break;
 		case 2://AccelerationValue !!!-inf>>>!!! 0 >>> +inf
 			if (DensityAtBasePoint == 0.0)
 				AccelerationValue = -1.0e50;
 			else
 				AccelerationValue =  1.0- (1.0 / DensityAtBasePoint);
-			break;
-		case 1: //AccelerationValue   !!!-inf>>>!!! 0 >>> +inf
-			AccelerationValue = DensityAtBasePoint -1.0;
 			break;
 		}
 		break;
@@ -1150,7 +1174,7 @@ double SPRelation::Calc_RelativeAcceleration(int in_CalcType)
 // Расчёт третьей производной (рывка)
 void SPRelation::CALC_JERK_AS_RELATIVE()
 {
-	if (DistancePwr2 != 1.0)
+	if (DistancePwr2 != 1.0 && DistancePwr1 > 0.0)
 	{
 		double DistPwr2minus1 = DistancePwr2 - 1.0;
 		double a_magnitude = 1.0 / DistPwr2minus1;

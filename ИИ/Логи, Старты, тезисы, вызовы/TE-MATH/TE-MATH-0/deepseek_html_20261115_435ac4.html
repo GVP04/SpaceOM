@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TE-MATH — стартовый каркас (приложение TE)</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+    --math:#4a3a7a; --math-soft:#f0eef8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .placeholder{background:#fbfbf6;border:1px dashed #b8a86a;border-radius:6px;
+    padding:14px 18px;margin:10px 0;font-size:.96em;color:#6a5a1a;}
+  .placeholder::before{content:"Место для ...";display:block;font-size:.78em;
+    color:#8a7a2a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .external{background:var(--math-soft);border-left:4px solid #6a5a9a;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .external::before{content:"Внешнее (не TE)";display:block;font-size:.78em;
+    color:#4a3a7a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.def{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.ext{background:var(--math-soft);color:#4a3a7a;border:1px solid #d8d0e8;}
+  .badge.own{background:#eaf6ee;color:#1f6b3a;border:1px solid #cfe6d6;}
+  .badge.hyp{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.wait{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.new{background:#e6f0e6;color:#2a5a2a;border:1px solid #b8d8b8;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="title">
+  <h1>TE-MATH<br>Стартовый каркас приложения</h1>
+  <p class="subtitle">Приложение TE · опирается на актуальный канон (TE.html) · не дублирует ядро (K-S01, §1.3.2)</p>
+  <div class="meta">
+    Статус: <strong>каркас</strong>. Блоки «место для ...» заполняются по мере работы. Рабочих блоков нет — только цель, правила, места.<br>
+    <strong>Что это:</strong> TE-MATH — приложение TE. Проверка TE на математике. Использует примеры, подтверждения, внешние аксиомы и теоремы, выводы — как собственные, так и внешние.<br>
+    <strong>Что не входит:</strong> LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельные приложения (K-S01).<br>
+    <strong>Связь с TE:</strong> TE-MATH ссылается на TE; TE не ссылается на TE-MATH (кроме упоминания, что есть такой приклад). TE-элементы используются по ссылке; TE-MATH их не переопределяет и не дублирует.<br>
+    <strong>Внутренние сокращения TE-MATH:</strong> <code>M-&lt;обозначение&gt;-nn</code>. Обозначения: <code>Q</code> (вопрос), <code>D</code> (определение), <code>A</code> (аксиома), <code>T</code> (теорема), <code>L</code> (лемма), <code>C</code> (следствие), <code>P</code> (пример), <code>E</code> (подтверждение), <code>S</code> (правило TE-MATH), <code>R</code> (реестр). Примеры: <code>M-Q-01</code>, <code>M-D-01</code>, <code>M-A-01</code>, <code>M-T-01</code>, <code>M-L-01</code>, <code>M-C-01</code>, <code>M-P-01</code>, <code>M-E-01</code>, <code>M-S-01</code>, <code>M-R-01</code>.<br>
+    <strong>Поле «Источник»:</strong> в каждом M-элементе — «внешний / собственный / TE».<br>
+    <strong>Внешние аксиомы и теоремы:</strong> не приводятся — только ссылки по именам собственным (Пеано, ZFC, Кантор–Бернштейн и т.д.).<br>
+    <strong>История:</strong> ведётся в <code>M-R</code>, по аналогии с §0.3 TE.
+  </div>
+</header>
+
+<div class="protocol">
+  <h2>Протокол чтения</h2>
+  <ul style="margin:0;padding-left:22px;">
+    <li><strong>TE-MATH — приложение (K-S01).</strong> Ссылается на TE; TE на TE-MATH не ссылается (кроме упоминания, что есть такой приклад).</li>
+    <li><strong>TE-элементы — по ссылке.</strong> P0, P1, P2, D1–D6, K-A1–K-A3, K-D01–K-D15, K-S01–K-S04, K-T1–K-T5, K-C01–K-C09, K-M1–K-M2, O-1–O-6, S-09–S-18. TE-MATH их не переопределяет и не дублирует.</li>
+    <li><strong>Новые элементы TE-MATH — <code>M-&lt;обозначение&gt;-nn</code>.</strong> <code>M-Q</code>, <code>M-D</code>, <code>M-A</code>, <code>M-T</code>, <code>M-L</code>, <code>M-C</code>, <code>M-P</code>, <code>M-E</code>, <code>M-S</code>, <code>M-R</code>.</li>
+    <li><strong>Поле «Источник» в каждом M-элементе.</strong> Значения: «внешний» (математика), «собственный» (TE-MATH), «TE» (ссылка на ядро). Внешние — с именем собственным (Пеано, ZFC, …), без формулировки.</li>
+    <li><strong>Статусы:</strong> <span class="badge canon">канон</span> (принято), <span class="badge hyp">гипотеза</span>, <span class="badge open">открыто</span>, <span class="badge wait">ожидает</span>, <span class="badge new">новое</span> (внесено, не проверено).</li>
+    <li><strong>Внешние аксиомы и теоремы</strong> — только ссылки по именам; формулировки в TE-MATH не приводятся (они — в математике).</li>
+    <li><strong>Примеры (M-P) и подтверждения (M-E)</strong> — не доказательства; не заменяют M-T/M-L/M-C.</li>
+    <li><strong>Изъятие/введение M-элемента</strong> — запись в <code>M-R</code> (аналог S-09).</li>
+    <li><strong>«Канон» ≠ «доказано»</strong> (аналог S-11). Изменение статуса — с самостоятельным обоснованием.</li>
+    <li><strong>Правила TE-MATH (M-S)</strong> — свои, с отсылкой на TE-элементы, из которых включены.</li>
+  </ul>
+</div>
+
+<nav class="toc">
+  <h2>Содержание</h2>
+  <ol>
+    <li><a href="#m0-1">§0.1. Назначение и границы</a></li>
+    <li><a href="#m0-2">§0.2. Связь с TE</a></li>
+    <li><a href="#m0-3">§0.3. Реестр TE-MATH (M-R)</a></li>
+    <li><a href="#m1">Раздел I. Методология TE-MATH</a></li>
+    <li><a href="#m2">Раздел II. Язык и обозначения</a></li>
+    <li><a href="#m3">Раздел III. Внешние аксиомы и теоремы</a></li>
+    <li><a href="#m4">Раздел IV. Собственные аксиомы и теоремы TE-MATH</a></li>
+    <li><a href="#m5">Раздел V. Примеры и подтверждения</a></li>
+    <li><a href="#m6">Раздел VI. Расхождения и открытые вопросы</a></li>
+    <li><a href="#m7">Раздел VII. Правила TE-MATH (M-S)</a></li>
+    <li><a href="#m8">Итог</a></li>
+  </ol>
+</nav>
+
+<h2 class="part" id="m0-1">§0.1. Назначение и границы <span class="badge desc">описание</span></h2>
+
+<div class="descriptive">
+<strong>Назначение TE-MATH.</strong> TE-MATH — приложение TE, проверяющее TE на математике. Использует примеры, подтверждения, внешние аксиомы и теоремы, выводы — как собственные, так и внешние. TE-MATH не решает вопросы ядра TE; он может предоставлять материал — решение фиксируется в TE.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> формулировка назначения TE-MATH в терминах TE (K-S01); связь с K-T1 (гипотеза — проверка в TE-MATH); связь с Q-92(2), 2б (полнота пространства возможностей); связь с K-C01 / Q-43 (топология); связь с K-C09 (восстановимость — проверка).
+</div>
+
+<div class="descriptive">
+<strong>Границы.</strong> TE-MATH не решает вопросы ядра TE (Q-01–Q-07, Q-33, Q-36, Q-37, Q-41, Q-43, Q-49, Q-05, Q-89, Q-93, Q-94 остаются в TE). TE-MATH не содержит LEMS, TE-UNIVERSE, TE-IT, TE-AI. TE-MATH не дублирует TE — только ссылки.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> перечень вопросов ядра TE, к которым TE-MATH может дать материал (Q-43 — топология; Q-33 — симметрия; Q-36 — выводимость D1–D6; Q-37 — регулятивные запреты; Q-04 — механизм порождения; Q-05 — истинность/тождественность; Q-49 — структура перехода; Q-89 — единственность вхождения).
+</div>
+
+<h2 class="part" id="m0-2">§0.2. Связь с TE <span class="badge canon">канон</span></h2>
+
+<div class="verbatim">
+<strong>K-S01 (ссылка).</strong> Трёхслойная архитектура: ядро / адаптеры / прикладные ветки. Механизм входит в ядро один раз; ветка содержит только спецификацию и ссылку на ядро.
+</div>
+
+<div class="verbatim">
+<strong>§1.3.2 (ссылка).</strong> Минимализм потребителей: прикладное направление не дублирует механизмы TE. Если сущность уже есть в TE — ссылается на неё (K-S01). Если нет — либо выводит её из TE, либо объявляет спецификацией уровня.
+</div>
+
+<div class="descriptive">
+<strong>Односторонняя ссылка.</strong> TE-MATH ссылается на TE. TE на TE-MATH не ссылается (кроме упоминания, что есть такой приклад). TE-MATH не изменяет TE; решения по TE-вопросам — в TE.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> таблица «TE-элемент → как используется в TE-MATH» (P0, P1, P2, D1–D6, K-A1–K-A3, K-D01–K-D15, K-S01–K-S04, K-T1–K-T5, K-C01–K-C09, K-M1–K-M2, O-1–O-6, S-09–S-18). Для каждого — одна строка: «ссылка», «спецификация», «не используется». Тела TE-элементов не переписываются.
+</div>
+
+<h2 class="part" id="m0-3">§0.3. Реестр TE-MATH (M-R) <span class="badge canon">канон</span></h2>
+
+<p>По аналогу S-09 любое изъятие/введение M-элемента оформляется записью в реестре TE-MATH. Здесь — актуальное состояние.</p>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong>
+<ul>
+  <li><strong>M-R-01.</strong> В силе: перечень M-элементов (M-Q, M-D, M-A, M-T, M-L, M-C, M-P, M-E, M-S).</li>
+  <li><strong>M-R-02.</strong> Изъято/изменено: что и почему (аналог §0.3 TE).</li>
+  <li><strong>M-R-03.</strong> Закрытые вопросы TE-MATH (решения).</li>
+  <li><strong>M-R-04.</strong> История: соответствие старым Q-номерам (Q-08 → M-Q-01 и т.д.), если нужно.</li>
+</ul>
+</div>
+
+<h2 class="part" id="m1">Раздел I. Методология TE-MATH <span class="badge desc">описание</span></h2>
+
+<h3>1.1. Как оформляются M-элементы</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> шаблон M-элемента: <code>M-&lt;обозначение&gt;-nn</code>, заголовок, поле «Источник» (внешний / собственный / TE), статус, тело, обоснование (если есть), ссылки на TE-элементы. Тела TE-элементов не дублируются — только ссылки.
+</div>
+
+<h3>1.2. Внешнее vs собственное</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> правило различения: внешняя аксиома/теорема — только ссылка по имени собственному (Пеано, ZFC, Кантор–Бернштейн, …), без формулировки; собственная — выведена из TE + внешних или принята решением. Смешение запрещено (аналог S-13: один источник на одно правило).
+</div>
+
+<h3>1.3. Примеры и подтверждения</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> правило: M-P (пример) и M-E (подтверждение) не заменяют M-T/M-L/M-C. Пример иллюстрирует; подтверждение — численное/конструктивное свидетельство; теорема — доказательство. Подтверждение может повысить статус гипотезы до теоремы — только через доказательство (аналог S-11).
+</div>
+
+<h3>1.4. Статусы и переходы</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> таблица статусов (канон / гипотеза / открыто / ожидает / новое), правила перехода, требование самостоятельного обоснования (аналог S-11).
+</div>
+
+<h2 class="part" id="m2">Раздел II. Язык и обозначения <span class="badge desc">описание</span></h2>
+
+<h3>2.1. TE-элементы по ссылке</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> перечень TE-элементов, используемых в TE-MATH, с указанием, в каком качестве (ссылка / спецификация). Например: K-A1 — определённость операции; K-D04 — проекция; K-D12 — состав; K-D13/K-D14 — жизнеспособность/смерть; K-A3 — единственность измерения проверки; K-T1 — гипотеза (проверка в TE-MATH); K-T2 — теорема (контрпример — в TE-MATH); K-C09 — кандидат (проверка в TE-MATH). Тела не переписываются.
+</div>
+
+<h3>2.2. M-префиксы</h3>
+
+<div class="verbatim">
+<strong>M-Q-nn</strong> — вопрос TE-MATH. <strong>M-D-nn</strong> — определение TE-MATH. <strong>M-A-nn</strong> — аксиома (внешняя/собственная). <strong>M-T-nn</strong> — теорема (внешняя/собственная/гипотеза). <strong>M-L-nn</strong> — лемма. <strong>M-C-nn</strong> — следствие. <strong>M-P-nn</strong> — пример. <strong>M-E-nn</strong> — подтверждение. <strong>M-S-nn</strong> — правило TE-MATH. <strong>M-R-nn</strong> — реестр.
+</div>
+
+<div class="descriptive">
+<strong>Обоснование выбора.</strong> <code>M-</code> + обозначение + номер: не конфликтует с <code>K-M1/K-M2</code> в TE (методы) и с <code>M-</code> как префиксом TE-MATH. Обозначения <code>Q, D, A, T, L, C, P, E, S, R</code> — свои для TE-MATH; <code>Q, D, A, T, C, S</code> совпадают по смыслу с TE-типами, но с префиксом <code>M-</code> — это пространство TE-MATH. Аналог S-17: префикс соответствует типу.
+</div>
+
+<h3>2.3. Внешние математические термины</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> словарь внешних терминов, используемых в TE-MATH (множество, функция, отношение, натуральный ряд, индукция, аксиома, теорема, лемма, следствие, топология, категория, изоморфизм и т.д.), с пометкой «внешний термин» (аналог §III.5 TE, категория B). Не смешивать с TE-терминами.
+</div>
+
+<h3>2.4. Категория B для TE-MATH</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> термины, которые в TE-MATH «ожидают легализации» (аналог §III.5 TE): «сходится», «слой», «прообраз», «топология» (Q-43), «биекция», «изоморфизм» (K-C05), «перекрёстное умножение» (K-C08), «инволюция σ» (K-C02), «точка/вырождается» (K-D09). Указать, что они используются как внешние, с пометкой.
+</div>
+
+<h2 class="part" id="m3">Раздел III. Внешние аксиомы и теоремы <span class="badge ext">внешнее</span></h2>
+
+<p>Только ссылки по именам собственным. Формулировки в TE-MATH не приводятся — они в математике. TE-MATH их не доказывает; он их использует.</p>
+
+<div class="placeholder">
+<strong>Что войдёт (структура):</strong>
+<ul>
+  <li><strong>M-A-01 (внешняя).</strong> Ссылка: аксиомы Пеано. Источник: математика. Статус: принято / ожидает. Где используется: место для ....</li>
+  <li><strong>M-A-02 (внешняя).</strong> Ссылка: ZFC (или рабочая теория множеств). Источник: математика. Статус: принято / ожидает. Где используется: место для ....</li>
+  <li><strong>M-A-03 (внешняя).</strong> Ссылка: аксиомы топологии. Источник: математика. Статус: ожидает (Q-43). Где используется: место для ....</li>
+  <li><strong>M-T-01 (внешняя).</strong> Ссылка: теорема о единственности предела. Источник: математика. Статус: принято / ожидает. Где используется: место для ....</li>
+  <li><strong>M-T-02 (внешняя).</strong> Ссылка: теорема Кантора–Бернштейна. Источник: математика. Статус: ожидает. Где используется: место для ....</li>
+  <li>… (по мере необходимости, только ссылки по именам)</li>
+</ul>
+<strong>Требование:</strong> для каждой внешней аксиомы/теоремы — имя собственное, источник, статус, где используется. Без имени — не принимается. Формулировка — в математике, не в TE-MATH.
+</div>
+
+<h2 class="part" id="m4">Раздел IV. Собственные аксиомы и теоремы TE-MATH <span class="badge own">собственное</span></h2>
+
+<p>Выводятся из TE + внешних или принимаются решением. Каждый элемент — с полем «Источник: собственный / TE» и ссылками на TE-элементы. Тела TE-элементов не дублируются.</p>
+
+<div class="placeholder">
+<strong>Что войдёт (структура, без рабочих блоков):</strong>
+<ul>
+  <li><strong>M-D-nn (собственное).</strong> Определение в терминах TE. Ссылки: место для ....</li>
+  <li><strong>M-A-nn (собственная).</strong> Принята решением — обоснование. Ссылки: место для ....</li>
+  <li><strong>M-T-nn (собственная).</strong> Теорема — доказательство. Ссылки: место для ....</li>
+  <li><strong>M-L-nn (собственная).</strong> Лемма — доказательство. Ссылки: место для ....</li>
+  <li><strong>M-C-nn (собственное).</strong> Следствие — вывод. Ссылки: место для ....</li>
+</ul>
+<strong>Требование:</strong> каждый собственный M-элемент ссылается на TE-элементы; без ссылок — не принимается (M-S-05).
+</div>
+
+<h2 class="part" id="m5">Раздел V. Примеры и подтверждения <span class="badge desc">описание</span></h2>
+
+<p>Не доказательства. Иллюстрируют или подтверждают; не заменяют M-T/M-L/M-C.</p>
+
+<div class="placeholder">
+<strong>Что войдёт (структура):</strong>
+<ul>
+  <li><strong>M-P-nn (пример).</strong> Иллюстрация. Статус: описательно. Ссылки: место для ....</li>
+  <li><strong>M-E-nn (подтверждение).</strong> Численная/конструктивная проверка. Статус: подтверждение; не доказательство. Ссылки: место для ....</li>
+</ul>
+<strong>Требование:</strong> подтверждение не повышает статус гипотезы до теоремы — только доказательство (M-S-02).
+</div>
+
+<h2 class="part" id="m6">Раздел VI. Расхождения и открытые вопросы <span class="badge open">открыто</span></h2>
+
+<h3>6.1. M-Q — открытые вопросы TE-MATH</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> таблица M-Q-элементов. Каждый — с полем «Источник», статусом, ссылками. Пример структуры:
+<ul>
+  <li><strong>M-Q-01.</strong> Вопрос TE-MATH. Источник: TE-MATH / TE. Статус: открыто. Ссылки: место для ....</li>
+  <li><strong>M-Q-02.</strong> …</li>
+  <li>Лакуны TE: Q-08–Q-11, Q-13–Q-15, Q-17–Q-32, Q-34–Q-35, Q-38–Q-39, Q-45 — переносятся в M-Q с сохранением соответствия (в M-R-04). Q-51…Q-72 — резерв (не переносятся).</li>
+</ul>
+</div>
+
+<h3>6.2. M-R — расхождения</h3>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> таблица расхождений: TE-элемент / внешний термин / собственный M-элемент — где противоречие, где неоднозначность, где ожидает легализации. Пример: K-C01 (предел) — требует топологии (Q-43); M-A-03 (топология) — ожидает.
+</div>
+
+<h2 class="part" id="m7">Раздел VII. Правила TE-MATH (M-S) <span class="badge canon">канон</span></h2>
+
+<div class="verbatim">
+<strong>M-S-01. Запрет немого изъятия.</strong> Любое изъятие/введение M-элемента оформляется записью в M-R. <em>Отсылка:</em> аналог S-09 (TE).
+</div>
+
+<div class="verbatim">
+<strong>M-S-02. Честность статусов.</strong> «Канон» — не «доказано»; «гипотеза» — не «почти доказано»; «подтверждение» — не «доказательство». Изменение статуса — с самостоятельным обоснованием. <em>Отсылка:</em> аналог S-11 (TE).
+</div>
+
+<div class="verbatim">
+<strong>M-S-03. Один источник на одно правило.</strong> Для каждого M-элемента — один источник (внешний / собственный / TE); смешение запрещено. <em>Отсылка:</em> аналог S-13 (TE).
+</div>
+
+<div class="verbatim">
+<strong>M-S-04. Соответствие префикса типу.</strong> <code>M-Q</code>, <code>M-D</code>, <code>M-A</code>, <code>M-T</code>, <code>M-L</code>, <code>M-C</code>, <code>M-P</code>, <code>M-E</code>, <code>M-S</code>, <code>M-R</code>. Несоответствие — нарушение. <em>Отсылка:</em> аналог S-17 (TE).
+</div>
+
+<div class="verbatim">
+<strong>M-S-05. Ссылки на TE — обязательны.</strong> Каждый собственный M-элемент ссылается на TE-элементы, из которых выведен или которыми ограничен. Без ссылок — не принимается. <em>Отсылка:</em> аналог S-15 (TE), но для TE-MATH.
+</div>
+
+<div class="verbatim">
+<strong>M-S-06. TE не дублируется.</strong> Тела TE-элементов в TE-MATH не переписываются — только ссылки. Если нужна спецификация TE-элемента для TE-MATH — она оформляется как M-D-nn (собственное) с ссылкой на TE-элемент. <em>Отсылка:</em> K-S01, §1.3.2 (TE).
+</div>
+
+<div class="verbatim">
+<strong>M-S-07. Внешние аксиомы и теоремы — только ссылки.</strong> Формулировки внешних аксиом/теорем в TE-MATH не приводятся; только имя собственное, источник, статус, где используется. <em>Отсылка:</em> различение «внешнее / собственное» (Раздел I).
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт:</strong> M-S-08…M-S-NN — по мере необходимости (например, правило для примеров: не доказательства; правило для подтверждений: не заменяют теоремы; правило для M-R: структура реестра).
+</div>
+
+<h2 class="part" id="m8">Итог</h2>
+
+<div class="note">
+<strong>Статус каркаса.</strong> TE-MATH — приложение TE (K-S01), не дублирует ядро (§1.3.2, M-S-06). TE-элементы — по ссылке; тела не переписываются. Новые элементы — <code>M-&lt;обозначение&gt;-nn</code>, с полем «Источник: внешний / собственный / TE». Внешние аксиомы/теоремы — только ссылки по именам. Рабочих блоков нет — только цель, правила, «место для ...». Ссылки односторонние: TE-MATH → TE.
+</div>
+
+<div class="placeholder">
+<strong>Что войдёт в итог:</strong> сводка по M-элементам (сколько, каких типов, какие статусы); что закрыто, что открыто; что перенесено из TE (Q-08–Q-11 и т.д.); что ждёт внешних аксиом/теорем; что ждёт решений.
+</div>
+
+<hr class="sep">
+
+<p class="small">
+TE-MATH — стартовый каркас · приложение TE · опирается на актуальный канон (TE.html) · не входит в чистую TE (K-S01) · LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельно.
+</p>
+
+</div>
+</body>
+</html>

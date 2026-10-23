@@ -232,7 +232,6 @@ public:
 				}
 				else
 				{
-					int deltaIdx = CurPos - CurPos_Real;
 					int min = CurPos_Real - CurPos + StrtIdx + 1;
 					int max = CurPos_Real;
 
@@ -273,7 +272,6 @@ public:
 			if (in_ViewTime >= m_Array[CurPos_Real].TimePoint) ret = CurPos;
 			else if (m_Array[CurPos_Real == CurPos ? 0 : CurPos_Real + 1].TimePoint <= in_ViewTime)
 			{
-				int deltaIdx = CurPos - CurPos_Real;
 				int min = CurPos_Real - CurPos;
 				int max = CurPos_Real;
 
@@ -540,17 +538,12 @@ private:
 
 	void Init(int in_bClear)
 	{
-
 		if (m_SDArrayMain) delete m_SDArrayMain;
-		m_SDArrayMain = nullptr;
+		m_SDArrayMain = new SPTraceArrayDynamic<T_Data, T_TimeCompare>(MaxItemsMain, m_pTime->GetTraceMinStep());
 		if (m_SDArraySecond) delete m_SDArraySecond;
-		m_SDArraySecond = nullptr;
+		m_SDArraySecond = new SPTraceArrayDynamic<T_Data, T_TimeCompare>(MaxItemsSecond, m_pTime->GetHistoryMinStep());
 		if (m_SDArrayEternal) delete m_SDArrayEternal;
-		m_SDArrayEternal = nullptr;
-
-		if (m_SDArrayMain == nullptr) m_SDArrayMain = new SPTraceArrayDynamic<T_Data, T_TimeCompare>(MaxItemsMain, m_pTime->GetTraceMinStep());
-		if (m_SDArraySecond == nullptr) m_SDArraySecond = new SPTraceArrayDynamic<T_Data, T_TimeCompare>(MaxItemsSecond, m_pTime->GetHistoryMinStep());
-		if (m_SDArrayEternal == nullptr) m_SDArrayEternal = new SPTraceArrayEternal<T_Data>(MaxItemsEternal);
+		m_SDArrayEternal = new SPTraceArrayEternal<T_Data>(MaxItemsEternal);
 
 		m_pQuickData = m_SDArrayMain->GetQuickDataPtr_C();
 
@@ -724,10 +717,10 @@ public:
 			if (m_SDArrayEternal->GetCurPos() >= idx_Start)
 				m_SDArrayEternal->GetMinMaxTracePos(min_Pos, max_Pos, idx_Start, idx_End);
 
-			if (m_SDArraySecond->GetCurPos() >= idx_Start - IdDeltaSecondEternal)
+			if (idx_Start < IdDeltaMainSecond && idx_End > IdDeltaSecondEternal)
 				m_SDArraySecond->GetMinMaxTracePos(min_Pos, max_Pos, idx_Start - IdDeltaSecondEternal, idx_End - IdDeltaSecondEternal);
 
-			if (m_SDArrayMain->GetCurPos() >= idx_Start - IdDeltaMainSecond)
+			if (idx_End > IdDeltaMainSecond)
 				m_SDArrayMain->GetMinMaxTracePos(min_Pos, max_Pos, idx_Start - IdDeltaMainSecond, idx_End - IdDeltaMainSecond);
 
 		}

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TE-MATH — формальная часть, ред. 0.7-A</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+    --math:#4a3a7a; --math-soft:#f0eef8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .placeholder{background:#fbfbf6;border:1px dashed #b8a86a;border-radius:6px;
+    padding:14px 18px;margin:10px 0;font-size:.96em;color:#6a5a1a;}
+  .placeholder::before{content:"Место для ...";display:block;font-size:.78em;
+    color:#8a7a2a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.desc{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.cand{background:#fff3e0;color:#8a5a00;border:1px solid #f0dfb8;}
+  .badge.read{background:#fafaf4;color:#8a7a2a;border:1px solid #d8c888;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  .recnote{background:var(--bad-soft);border:1px solid #f0c8c8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .recnote strong{color:var(--bad);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="title">
+  <h1>TE-MATH<br>Формальная часть</h1>
+  <p class="subtitle">Приложение TE · чистая версия</p>
+  <div class="meta">
+    Редакция: <strong>0.7-A</strong> · статус: <strong>проект</strong> (не канон; до приёмки — descriptive).<br>
+    <strong>Что это:</strong> TE-MATH — приложение TE. Построение математики на минимальном наборе TE.<br>
+    <strong>Что не входит:</strong> LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельные приложения (K-S01).<br>
+    <strong>Связь с TE:</strong> односторонняя. TE-MATH ссылается на TE; TE на TE-MATH — только упоминанием, что есть приклад.<br>
+    <strong>Правила ведения:</strong> см. §VI (единственный носитель).<br>
+    <strong>Классы TE-MATH:</strong> <code>M-S-nn</code> — соглашения (аналог K-S; опора K-S03); <code>M-D-nn</code> — определения (по K-D); <code>M-A-nn</code> — аксиомы (при необходимости); <code>M-T-nn</code> — теоремы/гипотезы (по K-T); <code>M-C-nn</code> — следствия (по K-C); <code>M-Q-nn</code> — вопросы (реестр в §V).<br>
+    <strong>Descriptive-блоки (без префикса):</strong> примеры, леммы, подтверждения — текстовые блоки; элементного префикса не имеют.<br>
+    <strong>«Имена чтения»:</strong> слова, не введённые как M-элементы; помечаются при первом употреблении.<br>
+    <strong>Реестр TE-MATH:</strong> §0.3 (аналог §0.3 TE), без префикса. Даты — условные обозначения; синхронизация по смыслу. <strong>Правило дат:</strong> даты в записях истории — есть; даты в ссылках — нет.<br>
+    <strong>Внешние аксиомы/теоремы:</strong> не нумеруются, не пересказываются. Роль — по разведению 7 (§0.3.1): сравнение легально; опора — не легальна (потребность — сигнал).<br>
+    <strong>Нумерация:</strong> <code>M-&lt;обозначение&gt;-nn</code> (с дефисом). Номера в примерах структуры не занимаются — при назначении.
+  </div>
+</header>
+
+<div class="protocol">
+  <h2>Протокол чтения</h2>
+  <ul style="margin:0;padding-left:22px;">
+    <li><strong>TE-MATH — приложение (K-S01).</strong> Ссылается на TE; TE на TE-MATH не ссылается (кроме упоминания, что есть приклад).</li>
+    <li><strong>TE-элементы — по ссылке.</strong> P0, P1, P2, D1–D6, K-A1–K-A3, K-D01–K-D15, K-S01–K-S04, K-T1–K-T5, K-C01–K-C09, K-M1–K-M2, O-1–O-6, S-09–S-18. TE-MATH их не переопределяет и не дублирует.</li>
+    <li><strong>Данность — по формуле П-5 (§2.7 TE):</strong> п.(1) P0; п.(2) экземпляр (проекция-связь, D4/K-D04); п.(3) спецификация (опора, K-S03). Спецификация не требует экземпляра. <em>Зеркальная протокол-строка канона (не тело; оно в §2.7 TE).</em></li>
+    <li><strong>«Дано»</strong> — про возможность (данность); <strong>«существует»</strong> — про концепт-сущность (экземпляр). Не смешивать (разведение 5).</li>
+    <li><strong>«Такт»</strong> — см. оговорку TE, §2.7 (S-13): «такт» и «сегмент» — имена одного объекта в разных аспектах.</li>
+    <li><strong>«Счёт»</strong> — порядок актов (D6), не количество (O-1); отождествление с количеством — M-S-01 (назначен); M-Q-08.</li>
+    <li><strong>Классы TE-MATH</strong> — с префиксом <code>M-</code> и дефисом. Термины ядра — только в канонных значениях (S-15).</li>
+    <li><strong>Descriptive-блоки</strong> — без префикса, с пометкой «не правило»; не заменяют M-T/M-C.</li>
+    <li><strong>«Имена чтения»</strong> — слова, не введённые как M-элементы; помечаются при первом употреблении.</li>
+    <li><strong>Внешние аксиомы/теоремы</strong> — только ссылки по именам, без нумерации и пересказа; роль — по разведению 7 (§0.3.1). Своя аксиома TE-MATH — <code>M-A-nn</code>.</li>
+    <li><strong>Даты в §0.3</strong> — условные обозначения; синхронизация по смыслу.</li>
+  </ul>
+</div>
+
+<nav class="toc">
+  <h2>Содержание</h2>
+  <ol>
+    <li><a href="#m0-1">§0.1. Назначение и границы</a></li>
+    <li><a href="#m0-2">§0.2. Цель создания TE-MATH</a></li>
+    <li><a href="#m0-3">§0.3. Реестр TE-MATH</a></li>
+    <li><a href="#m0-3-1">§0.3.1. Разведения</a></li>
+    <li><a href="#m1">Раздел I. Методология</a></li>
+    <li><a href="#m2">Раздел II. Формальное ядро TE-MATH</a></li>
+    <li><a href="#m3">Раздел III. Интерфейс</a></li>
+    <li><a href="#m4">Раздел IV. Реестр дна</a></li>
+    <li><a href="#m5">Раздел V. Открытые вопросы</a></li>
+    <li><a href="#m6">Раздел VI. Правила TE-MATH</a></li>
+    <li><a href="#m7">Итог</a></li>
+  </ol>
+</nav>
+
+<h2 class="part" id="m0-1">§0.1. Назначение и границы <span class="badge desc">описание</span></h2>
+
+<div class="descriptive">
+<strong>Назначение.</strong> TE-MATH — построение математики на минимальном наборе TE. Функции:
+<ul style="margin:6px 0 0;">
+  <li><strong>Проверка теории.</strong> Теория заявляет, что математические объекты выводятся из неё, а не вводятся постулатами. TE-MATH — проверка на строгом материале: счёт, нуль, вычитание, равенство, пропорция. Внешние результаты (Пеано, ZFC) — только сравнение, не основание.</li>
+  <li><strong>Поиск путей.</strong> Какие разделы математики и в каком порядке строятся на минимальном наборе. Результат — карта маршрутов: где построение идёт чисто, где вводится соглашение, где набор перестаёт хватать.</li>
+  <li><strong>Формализация и упорядочивание.</strong> Разведение смешанных смыслов: «число», «равенство», «бесконечность». Каждый смысл — собственное имя.</li>
+  <li><strong>Объяснение сути.</strong> Каждый принятый элемент получает объяснение: что означает в терминах теории, почему без него не идёт, чем не является. Нуль — не аксиома о числе; у него несколько смыслов (маркер-позиция; позиция на количественном измерении; нейтральный элемент; граница маршрута вычитания); «отсутствие» — не нуль. Какой смысл реализуется — открытый вопрос, не принимается заранее.</li>
+  <li><strong>Инструмент для сообщества.</strong> Документ, по которому сторонний исследователь воспроизводит построение и проверяет его сам, без доступа к истории разработки.</li>
+  <li><strong>Роль в развитии.</strong> Программа, а не итог: результаты — основа для дальнейших приложений (LEMS, TE-UNIVERSE, TE-IT, TE-AI — отдельно) и методика, которую они наследуют.</li>
+</ul>
+</div>
+
+<div class="descriptive">
+<strong>Границы.</strong> TE-MATH не решает внутренних вопросов TE — может поставлять материал, но решения фиксируются в TE. Внешние аксиомы и теоремы — только материал сравнения, не основание построения. TE-MATH не предопределяет устройство других приложений.
+</div>
+
+<div class="verbatim">
+<strong>Формальная привязка слоя.</strong> Классы элементов — раздел II; различения смыслов — разведения §0.3.1; паспорт понятий — §III; проверка теории — K-T1; границы — K-S01; внешнее — разведение 7; нуль — M-Q-01, K-S03, K-D07; приложения — LEMS, TE-UNIVERSE, TE-IT, TE-AI (K-S01).
+</div>
+
+<h2 class="part" id="m0-2">§0.2. Цель создания TE-MATH <span class="badge desc">описание</span></h2>
+
+<div class="descriptive">
+<strong>Цель.</strong> Построить минимальную математику, в которой ни один элемент не введён постулатом без объяснения: каждый либо выводится из базового механизма теории, либо явно объявлен условным соглашением — с объяснением, зачем оно нужно. Скрытое соглашение цель отодвигает.
+</div>
+
+<div class="descriptive">
+<strong>Задачи.</strong> Инструмент — формальный, самодостаточный, воспроизводимый по документу. Методика — приёмы разведения смыслов, явных соглашений, работы с внешним материалом; переносимый опыт. Карта маршрутов — какие разделы пройдены, где тупики. Объяснение сути — читаемый слой для неспециалистов в этом аппарате. Материал и обратная связь ядру — TE-MATH поставляет TE материал (кандидаты, разведения, замечания к телам); решения фиксируются в TE.
+</div>
+
+<div class="oknote">
+<strong>Критерий успеха.</strong> Нижняя граница (счёт, нуль, вычитание, равенство в трёх смыслах, пропорция) построена с пометкой «выведено» или «соглашение» для каждого элемента; без опоры на внешние аксиомы; воспроизводимо по документу. Нуль — при решении открытого вопроса о его статусе.
+</div>
+
+<div class="recnote">
+<strong>Критерий неуспеха.</strong> Элемент введён без вывода и без явного объявления соглашением; построение не воспроизводимо без контекста разработки; различения пришлось постулировать до построения.
+</div>
+
+<div class="note">
+<strong>Оговорка.</strong> Цель может быть достигнута не полностью — у всякой формализации есть пределы. Критерий не ослабляется: скрытый ввод запрещён, явное соглашение — законно.
+</div>
+
+<div class="verbatim">
+<strong>Формальная привязка слоя.</strong> Классы элементов — раздел II; критерии успеха и неуспеха — §0.3 (записи о введении); разведения смыслов — §0.3.1; нуль — M-Q-01; материал и обратная связь — K-S01, K-S05 (при принятии).
+</div>
+
+<h2 class="part" id="m0-3">§0.3. Реестр TE-MATH <span class="badge canon">канон</span></h2>
+
+<p>Аналог §0.3 TE. Любое изъятие/введение M-элемента оформляется записью здесь. Даты — условные обозначения; синхронизация по смыслу. <strong>Правило дат:</strong> даты в записях истории — есть; даты в ссылках — нет.</p>
+
+<h4>В силе</h4>
+
+<table>
+  <thead>
+    <tr><th>Что</th><th>Статус</th><th>Дата</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Разведения 1–6</strong> (§0.3.1)</td><td>Введены как структура; тела — «место для»</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Разведение 7 «внешний материал»</strong> (§0.3.1)</td><td>Введено с телом: сравнение / опора. <em>Приоритет за 0.7-A: если в другом источнике разведение 7 дублируется — канонично здесь.</em></td><td>2026-11-15</td></tr>
+    <tr><td><strong>Разведения 8 «точность / хранение», 9 «след / значение-как-спецификация / функция»</strong> (§0.3.1)</td><td>Введены как расширение; тела — «место для»</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Классы M-S, M-D, M-A, M-T, M-C, M-Q</strong></td><td>Введены как классы</td><td>2026-11-15</td></tr>
+    <tr><td><strong>M-S-01 «отождествление счёта с количеством»</strong></td><td>Назначен; нуль — без номера до приёмки</td><td>2026-11-15</td></tr>
+    <tr><td><strong>M-C-01 «запаздываемость счётных позиций»</strong></td><td>Описан в тексте ранее; легализован (0.6-A); опора D6. M-C-02, M-C-03 — кандидаты</td><td>2026-11-15</td></tr>
+    <tr><td><strong>M-D-01 «носитель», M-D-02 «ёмкость», M-D-03 «след»</strong></td><td>Кандидаты (вариант A); тела — «место для»</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Кандидаты M-S-02 (умножение), M-S-03 (согласованность серии следов), M-S-04 (выравнивание тактов)</strong></td><td>Кандидаты; номера — при назначении</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Кандидаты M-T-01 (закон арности), M-T-02 (календарь встреч умножения)</strong></td><td>Кандидаты</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Кандидаты M-C-02 (два режима совпадения), M-C-03 (закон серии без носителя состава)</strong></td><td>Кандидаты; номера — при назначении</td><td>2026-11-15</td></tr>
+    <tr><td><strong>Протокол-строки</strong> (§III)</td><td>Введены как подраздел; наполнение — по мере работы</td><td>2026-11-15</td></tr>
+    <tr><td><strong>§0.1 «Назначение и границы», §0.2 «Цель»</strong></td><td>Внесены (0.7-A): функции, задачи, границы, критерии. Тело — чистым языком; номера элементов — в строке формальной привязки (по постановке 3.1). Пятая задача «материал и обратная связь ядру» — в §0.2. TE-UNIVERSE — в «Роль в развитии» (§0.1).</td><td>0.7-A</td></tr>
+    <tr><td><strong>Ш-01…Ш-06</strong> (Б, повествование)</td><td>Приняты (0.7-A); номера легальны. Соответствие: Ш-01 → M-Q-01; Ш-02 → M-S-01; Ш-03 → M-Q-01; Ш-04 → M-Q-01; Ш-05 → разведение 2; Ш-06 → разведение 2.</td><td>0.7-A</td></tr>
+    <tr><td><strong>Дополнения 1–2</strong></td><td>Поглощены ред. 0.6-A; дубли не вносить</td><td>2026-11-15</td></tr>
+  </tbody>
+</table>
+
+<h4>Изъято / изменено</h4>
+
+<table>
+  <thead>
+    <tr><th>Что</th><th>Куда</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>M-R01–M-R05 (класс «правила» в 0.2)</strong></td><td>Класс изъят. Расформирование: M-R01 → разведение 5 (§0.3.1); M-R02 → протокол-строка + паспорт (§III); M-R03 → разведение 3 (§0.3.1); M-R04 → протокол-строка (разведение 5); M-R05 → разведение 6 + протокол-строка (§0.3.1, §III). <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>M-A01, M-A02 (0.2, «допущения»)</strong></td><td>Не перенесены: M-A01 (скользящие сегменты) → M-Q-05 (§V); M-A02 (чтение серии) → протокол-строка (разведение 3, «две бесконечности»). <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>Тела M-S, M-D, M-T, M-C, M-A, M-Q из 0.2</strong></td><td>Не перенесены; черновики остаются в TE-MATH_0.2.md как архив. <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«M-P» как класс «решения проекта» (0.2)</strong></td><td>Класс не введён: решения проекта — без префикса (аналог §1.4 TE); «пример» — descriptive-блок без префикса. <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«M-A» как «допущения» (0.2)</strong></td><td>Не введено: собственных допущений нет (раздел II, §2.1). M-A — только аксиома (при необходимости). <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«Значение» в смысле «спецификация без параметра»</strong></td><td>→ «значение-как-спецификация» (разведение 9); конфликт с K-D10 снят переименованием. <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«Проверяемое утверждение»</strong></td><td>→ «эмпирическое обобщение (два прогона, не всеобщность)». <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«Расширение S-15»</strong></td><td>→ «кандидат к S-15 в TE, не в TE-MATH». <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«C6»</strong></td><td>→ «M-C-nn (при назначении)». <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>Части Ж («Язык») и З («Материал в TE»)</strong></td><td>Не переносятся: язык — внешний файл (кандидат в TE — отдельно); материал в TE — кандидат к S-15 в TE. В TE-MATH язык — M-Q-12 со ссылкой. <strong>2026-11-15.</strong></td></tr>
+    <tr><td><strong>«Сборка»</strong> (как имя процесса)</td><td>Изъято (2026-11-16): не легализовано в реестре; заменено на «при назначении» (5 мест), «знак Ξ» (2 места). «Сборочный» не несёт ничего сверх «при назначении».</td></tr>
+    <tr><td><strong>«Фундамент»</strong> (в разведении 7)</td><td>Заменено на «минимальный набор» (0.7-A): «фундамент» — метафора, не TE-термин.</td></tr>
+  </tbody>
+</table>
+
+<h4>Решения проекта</h4>
+
+<div class="verbatim">
+См. §1.4. Решения проекта — без префикса, в §1.4 (по аналогии с §1.4 TE). В §0.3 не дублируются; при появлении нового решения — запись в §1.4, отсылка сюда.
+</div>
+
+<h2 class="part" id="m0-3-1">§0.3.1. Разведения <span class="badge canon">канон</span></h2>
+
+<div class="descriptive">
+<strong>Почему разведения.</strong> Склейки функций под одним словом — та же проблема, что была с «приёмом», «наследованием», «проекцией» в TE. Разведение — один источник на одно свойство (§1.3.1 TE). В TE-MATH разведения несут текст (как в §0.3.1 TE).
+</div>
+
+<div class="verbatim">
+<strong>Слои имён.</strong> P0, P1, P2 — примитивы. Концепт-возможность, концепт-сущность — типы (по P2). Первичный, композиционный — подтипы концепт-сущности. Родитель, предел, наследник — описательные. «P2» — имя примитива; как имя типа не употребляется; для типа — «концепт-возможность», «концепт-сущность»; ссылка на примитив — «(по P2)» или «(P2)» после слова «тип».
+</div>
+
+<h4>Разведение 1: «число»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Форма</strong> (отношение, арность 2) — концепт-возможность, дана по п.(3).</li>
+  <li><strong>Позиция счёта</strong> — значение, данное по п.(2) (экземпляр — серия актов); D6, K-D10. <em>Имя чтения.</em></li>
+  <li><strong>Пред-число</strong> — значение, данное по п.(3) без экземпляра по п.(2); формула П-5. <em>Имя чтения.</em></li>
+  <li><strong>Число-как-класс</strong> — <em>интерпретация</em> через K-D11 (не прямое тело: K-D11 — о концепт-сущностях и композиции «из несуществующего», не о классах чисел).</li>
+</ul>
+<em>Тело — место для.</em>
+</div>
+
+<h4>Разведение 2: «равенство»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Равенство как таковое</strong> — K-C07: совпадение величин (ядро).</li>
+  <li><strong>Совпадение каналов</strong> — событие серии (путь п.(2) и путь п.(3) к одной возможности); фиксируется через K-C07. <em>Имя чтения: «встреча».</em></li>
+  <li><strong>Равенство отношений (пропорция)</strong> — четырёхтерминная форма (K-D11).</li>
+</ul>
+<em>Тело — место для.</em>
+</div>
+
+<h4>Разведение 3: «бесконечность»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Сущностная</strong> — серия тактов: актуально не завершена; каждая конечная позиция в пределе тактов экземплярна; ∞ не достигается никогда (D6, K-T3).</li>
+  <li><strong>Абстрактная</strong> — «без последнего», данное по п.(3); маркер (конвенция уровня).</li>
+</ul>
+<em>Тело — место для. Протокол-строка: см. §III («две бесконечности не отождествляются»).</em>
+</div>
+
+<h4>Разведение 4: «нет» (три вида дефицита)</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Дефицит экземпляра</strong> — временной: серия не дошла (п.(2)); устраняется только серией.</li>
+  <li><strong>Дефицит данности</strong> — спецификация не задана (или опирается на не данное); устраняется конвенциями уровня (K-S03).</li>
+  <li><strong>Дефицит опоры</strong> — композиция из несуществующего (K-D11); не устраним ничем.</li>
+</ul>
+<em>Тело — место для.</em>
+</div>
+
+<h4>Разведение 5: «сущность ≠ возможность»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>«Дано / задано»</strong> — данность (П-5, §2.7 TE).</li>
+  <li><strong>«Существует / создано»</strong> — экземпляр (P2, K-D11).</li>
+  <li><strong>«Экземпляр»</strong> — всегда экземпляр возможности; «экземпляра спецификации» не существует.</li>
+</ul>
+<em>Тело — место для. Протокол-строка: см. §III.</em>
+</div>
+
+<h4>Разведение 6: «граница момента»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Взгляд изнутри момента</strong> — экземплярная грань: значения с позицией ≤ n.</li>
+  <li><strong>Взгляд на линию</strong> — descriptive, абстрактная грань.</li>
+  <li>Режимы не смешиваются в одном аргументе без моста.</li>
+</ul>
+<em>Тело — место для. Протокол-строка: см. §III.</em>
+</div>
+
+<h4>Разведение 7: «внешний материал» (опора vs сравнение)</h4>
+
+<div class="verbatim">
+<ul>
+  <li><strong>Сравнение</strong> (легально всегда). Внешняя аксиома/теорема (Пеано, ZFC, Кантор–Бернштейн, …) используется как материал сравнения: что TE выводит, что не выводит; где совпадает, где расходится. Ссылка по имени, без импорта в минимальный набор.</li>
+  <li><strong>Опора</strong> (не легальна). Внешняя аксиома/теорема как основание вывода в TE-MATH — не допускается. Потребность в опоре — <strong>сигнал</strong>: либо ядро недопроработано, либо вскрыт предел приложения; разбирается в разговоре, а не решением «берём аксиомы».</li>
+</ul>
+<em>Тело — дано (выше); расширение — место для.</em>
+</div>
+
+<h4>Разведение 8: «точность / хранение»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>Точность</strong> — ёмкость экземпляра: сколько различений вмещает его состав. <em>Описательная характеристика носителя (имя чтения; O-1 не нарушается — не дно).</em></li>
+  <li><strong>Хранение</strong> — какой состав несёт носитель: состав целиком (спецификация, п.(3)) либо усечённый след (экземпляр, п.(2)).</li>
+  <li><strong>Хранение помимо порядка</strong> не определено (note к D6): серия актов хранение помимо порядка не вводит; «серия изымает историю» — имя чтения того же. <em>Имя чтения: «закон серии».</em></li>
+  <li><strong>Следствие — закон серии:</strong> акт не имеет доступа к составу предыдущего акта, только к его экземпляру-результату (опора: D6, note к D6). Граница с TE-IT — не утверждается в теле (descriptive; K-S01).</li>
+</ul>
+<em>Тело — место для. Прогон (descriptive, «не правило»): инвариантность частоты невстреч ~35% при ёмкостях 15/30/60/100; нуль — на состав-носителе (fractions — внешнее имя, сравнение по разведению 7).</em>
+</div>
+
+<h4>Разведение 9: «след / значение-как-спецификация / функция»</h4>
+
+<div class="placeholder">
+<ul>
+  <li><strong>След</strong> — экземпляр, порождённый спецификацией при заданной ёмкости носителя; имя следу даёт конвенция (п.(2); D4/K-D04). <em>Имя чтения.</em></li>
+  <li><strong>Значение-как-спецификация</strong> — спецификация без параметра: состав без экземпляра (п.(3)). <em>Пометка:</em> не переопределяет K-D10 — «значение» ядра (концепт-сущность на измерении отношения) не тронуто; конфликт снят переименованием слоя.</li>
+  <li><strong>Функция</strong> (имя чтения для действительного) — спецификация-функция от ёмкости, порождающая согласованную серию следов (п.(3) с параметром; опора K-S03). <em>Имя чтения.</em></li>
+  <li><strong>Доказательство</strong> — не уровень: это состав (K-D12) из многих шагов; в таблицу ступеней не входит (descriptive-комментарий; K-C09 — кандидат B3).</li>
+  <li><strong>Таблица ступеней</strong> (имена чтения): след — п.(2), равенство событием; значение-как-спецификация — п.(3), равенство разбором составов; функция — п.(3) с параметром, равенство только разбором (перебор не замыкается).</li>
+  <li><strong>Внешние имена:</strong> fractions, IEEE 754, ε-δ — внешние, сравнение (разведение 7), не опора.</li>
+</ul>
+<em>Тело — место для.</em>
+</div>
+
+<!-- === CUT:PART1:END === -->
+</div>
+</body>
+</html>

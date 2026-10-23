@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Теория элементарности (TE) — канон, ред. 2.5.23, часть 6</title>
+<style>
+  :root{
+    --bg:#fbfbf8; --paper:#ffffff; --ink:#1f2328; --muted:#5b6570;
+    --line:#e3e6ea; --accent:#2f5d8a; --accent-soft:#eef3f8;
+    --warn:#8a5a00; --warn-soft:#fff6e5;
+    --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --bad:#8a1f1f; --bad-soft:#fbecec;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.62;}
+  .page{max-width:1020px;margin:0 auto;padding:32px 28px 80px;
+    background:var(--paper);box-shadow:0 0 0 1px var(--line);min-height:100vh;}
+  header.title{border-bottom:3px double var(--line);padding-bottom:20px;margin-bottom:24px;}
+  header.title h1{font-size:1.85em;line-height:1.25;margin:0 0 10px;color:var(--accent);
+    font-weight:normal;letter-spacing:.2px;}
+  .subtitle{color:var(--muted);font-style:italic;font-size:1.02em;margin:0;}
+  .meta{margin-top:14px;font-size:.9em;color:var(--muted);
+    border-left:3px solid var(--accent-soft);padding-left:12px;}
+  .protocol{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0;font-size:.94em;}
+  .protocol h2{margin:0 0 10px;font-size:1.02em;color:var(--accent);font-weight:600;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  nav.toc{background:#f7f8f9;border:1px solid var(--line);border-radius:8px;
+    padding:16px 22px;margin:24px 0 32px;
+    font-family:"Segoe UI",Arial,sans-serif;font-size:.93em;}
+  nav.toc h2{margin:0 0 10px;font-size:1.03em;font-weight:600;color:var(--accent);}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;}
+  nav.toc li{margin:3px 0;}
+  nav.toc a{color:var(--ink);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;color:var(--accent);}
+  h2.part{font-size:1.45em;color:var(--accent);border-top:3px double var(--line);
+    padding-top:24px;margin:40px 0 16px;font-weight:normal;}
+  h3{font-size:1.18em;color:var(--accent);margin:26px 0 10px;font-weight:600;}
+  h4{font-size:1.04em;margin:20px 0 8px;color:var(--ink);font-weight:700;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:5px 0;}
+  strong{color:var(--ink);}
+  em{color:var(--muted);}
+  .verbatim{background:#f9fafb;border:1px dashed #c9d2da;border-radius:6px;
+    padding:12px 16px;margin:10px 0;font-size:.97em;}
+  .verbatim::before{content:"Формулировка";display:block;font-size:.78em;
+    color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .descriptive{background:#f5f8fb;border-left:4px solid #7a9ac0;
+    border-radius:0 6px 6px 0;padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .descriptive::before{content:"Описание (не правило)";display:block;font-size:.78em;
+    color:#4a6a90;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .proof{background:#f6f9f4;border-left:4px solid #6a9a6a;border-radius:0 6px 6px 0;
+    padding:12px 18px;margin:10px 0;font-size:.97em;}
+  .proof::before{content:"Обоснование";display:block;font-size:.78em;
+    color:#4a7a4a;font-family:"Segoe UI",Arial,sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9em;
+    font-family:"Segoe UI",Arial,sans-serif;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.76em;
+    font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;margin-left:4px;}
+  .badge.canon{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe6d6;}
+  .badge.def{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.princ{background:#eaf0fa;color:#2a4a8a;border:1px solid #cfe0ee;}
+  .badge.rule-m{background:#f2f6fa;color:#2a5a8a;border:1px solid #d0e0ee;}
+  .badge.rule-v{background:#f8f2fa;color:#5a2a8a;border:1px solid #e0cfe0;}
+  .badge.decis{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.hyp{background:var(--warn-soft);color:var(--warn);border:1px solid #f0dfb8;}
+  .badge.open{background:#eef3f8;color:var(--accent);border:1px solid #d6e3ee;}
+  .badge.closed{background:#f2f2f2;color:#666;border:1px solid #ddd;}
+  .badge.desc{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.wait{background:#f5f8fb;color:#4a6a90;border:1px solid #d0dce8;}
+  .badge.new{background:#e6f0e6;color:#2a5a2a;border:1px solid #b8d8b8;}
+  .note{background:var(--warn-soft);border:1px solid #f0dfb8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .note strong{color:var(--warn);}
+  .oknote{background:var(--ok-soft);border:1px solid #cfe6d6;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .oknote strong{color:var(--ok);}
+  .recnote{background:var(--bad-soft);border:1px solid #f0c8c8;border-radius:8px;
+    padding:14px 18px;margin:16px 0;font-size:.95em;}
+  .recnote strong{color:var(--bad);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:28px 0;}
+  a{color:var(--accent);}
+  .small{font-size:.88em;color:var(--muted);}
+  @media(max-width:760px){
+    .page{padding:20px 16px 60px;}
+    nav.toc ol{columns:1;}
+    header.title h1{font-size:1.5em;}
+    body{font-size:16px;}
+    table{font-size:.85em;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .page{box-shadow:none;max-width:none;padding:0;}
+    nav.toc{page-break-after:always;}
+    h2.part{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<!-- === RESUME:PART6:START === -->
+
+<h3 id="p2-7">2.7. Различения, вошедшие в канон <span class="badge canon">канон</span></h3>
+
+<div class="verbatim">
+<strong>Q-48. Различение трёх случаев сравнения.</strong>
+<ul style="margin:6px 0 0;">
+  <li><strong>(A)</strong> Уровень и измерение не указаны → отсутствие постановки (K-D05).</li>
+  <li><strong>(B)</strong> Указаны, но элемент или результат без позиции → операция не определена (K-A1), сигнал достройки (K-A2).</li>
+  <li><strong>(C)</strong> Указаны, все позиции есть → операция определена (K-A1).</li>
+</ul>
+</div>
+
+<div class="note">
+<strong>Q-82 (закрыт). Разведение случаев (C) и «элемента нет».</strong> Случай (B): элемент есть, но без позиции → операция не определена (K-A1), сигнал достройки (K-A2). Случай «элемента нет» (K-D14): операции с C невозможны; K-A1 не применяется; K-A2 не срабатывает. «Не определена» ≠ «невозможна». <em>Оговорка (2.5.19/2.5.20):</em> Q-82 — об операциях с C после такта; проверка внутри такта — K-D13/K-A3, не Q-82.
+</div>
+
+<div class="verbatim">
+<strong>Различение: состав / измерение.</strong> Состав — источники (K-D12); измерение — направление различимости уровня (D3). Измерения не входят в состав: рождение измерения — только при снятии неопределённости (K-A2; в чистой TE), в акте (P1). Пространство концепта — измерения его уровня возникновения (§1.1.1), не измерения источников. Число источников ≠ число измерений уровня.
+</div>
+
+<div class="verbatim">
+<strong>Различение: данность / существование (2.5.16; синхронизировано 2.5.22).</strong> <strong>Данность</strong> — статус концепт-возможности: дана до акта, создающего по ней экземпляр (K-D04: родитель — дан до проекции; в цитате «существует» — обиходное чтение, см. протокол); без позиции, линии, состава (P2); не операция и не акт — в TE не проверяется. <strong>Данность — по формуле П-5 (§2.7):</strong> P0 — дана как неопределённая; экземпляр (проекция-связь, п.(2)); спецификация (опора, п.(3)). Описание (K-S03) — чтение данности, не её источник; «описывает»/«задаётся» — мета-языковое отношение; иного употребления «описания» в §2.7 нет (S-15; запись о снятии — §0.3). <strong>Существование</strong> — статус концепт-сущности: создана последствием акта (актуализация, P2), с позицией (K-A1) и линией (D6); существование композиционного — через проекцию (K-D13). <strong>Следствия:</strong> возможность может быть описана независимо от того, создан ли по ней экземпляр; данность не ограничена уровнем описания (Q-92(2)).
+</div>
+
+<div class="verbatim">
+<strong>Различение: рождение измерения / ортогональное измерение проверки (2.5.18, C9; синхронизировано 2.5.19).</strong> Измерение (D3), рождённое по K-A2, — направление различимости уровня; проверок не принимает; таких измерений — по одному на новый уровень (K-S04). <strong>Ортогональное измерение проверки</strong> — одно (K-A3), в нём происходят проверка параметров и исход. «Ортогональное» в K-A2 — ортогональность к линии (K-S04, момент проверки), не измерение проверки. <strong>Решение (S-09, 2.5.18):</strong> первое измерение (K-A2+) — <em>ортогональное измерение проверки</em> (K-A3); оно одно. <strong>Синхронизация (2.5.19, S-13):</strong> примечание к K-A2 и оговорка K-A3 приведены в соответствие: «D3 из K-A2, кроме первого, ≠ измерению проверки; первое — тождественно (C9)».
+</div>
+
+<div class="verbatim">
+<strong>«Такт» (descriptive; 2.5.19/2.5.20; S-09).</strong> <strong>Такт</strong> — <em>отрезок</em> серии актов (D6), в котором концепт-сущность существует. Между тактами нет ничего; после такта — сущности нет. Такт — имя отрезка существования, не элемент; S-09; S-15. <em>Оговорка (2.5.20):</em> «интервал» не употребляется — занят §1.1.2 («промежуток между двумя отсчётами»); «отрезок» — TE-имя (S-13). <em>Оговорка (2.5.21, S-13):</em> «такт» и «сегмент» (K-D12) — имена одного объекта в разных аспектах: такт — сегмент в аспекте существования; сегмент — часть линии, соответствующая актам.
+</div>
+
+<div class="verbatim">
+<strong>«Исход / смерть» (2.5.20/2.5.21; S-09, S-13).</strong> <strong>Исход</strong> — результат проекции обратной ортогональной (K-D15) <em>внутри такта</em>: состояние в этом измерении (позиция есть — жизнь). <strong>Смерть</strong> — конец такта; после такта концепт-сущности нет — без оговорок; мёртвого состояния нет; <strong>у смерти нет TE-исхода</strong>. «Смерть — исход» (K-D14) и «смерть — исход/состояние» (§1.1.2, K-T5) — констатация внешнего учёта, не TE-исход и не состояние сущности (S-13; тела не тронуты). «Исход такта» (выход) — не TE-смысл; исход — результат, не входной сигнал: между тактами нет ничего (D6, Q-16(1), K-T4). <em>2.5.21 (S-13):</em> опоры K-D04/K-D12 — не по адресу (K-D04 — изъятие истории, K-D12 — состав); заменены.
+</div>
+
+<div class="verbatim">
+<strong>«Измерение возможностей» (2.5.20/2.5.21; S-09).</strong> <strong>Измерение возможностей</strong> — имя ортогонального измерения проверки (K-A3; решение C9 2.5.18, правка 9). <strong>Исход</strong> — результат проекции обратной ортогональной (K-D15) <em>внутри такта</em>: состояние в этом измерении (позиция есть — жизнь). <strong>Смерть</strong> — конец такта: после такта концепт-сущности нет — без оговорок; мёртвого состояния нет; <strong>у смерти нет TE-исхода</strong>. «Смерть — исход» (K-D14) и «смерть — исход/состояние» (§1.1.2, K-T5) — констатация внешнего учёта, не TE-исход и не состояние сущности (S-13; тела не тронуты). «Исход такта» (выход) — не TE-смысл; исход — результат, не входной сигнал: между тактами нет ничего (D6, Q-16(1), K-T4). Смерть — не процесс и не акт (K-D14). К первичному не применяется: P0 — вне области смерти (тело P0). Регистрация исхода контейнером — открыта (Q-93; предмет — контейнер, не измерение возможностей; в измерении возможностей регистрация не требуется — решение 2.5.19). Регистрация исхода как такового не определена; регистрируемо — только исчезновение видимости (Q-91). Исход не имеет направления (K-T5 — «исход — состояние, не сигнал»); связь с иными сущностями — косвенная, через сущности (K-D15, D5, Q-91, K-D12, K-A1); видимое — состав с позициями (Q-91); позиций нет. Количественное измерение к возможностям не заведено (O-1). «Схлопнуто» — чтение из TE-MATH, не свойство (K-S01).
+</div>
+
+<div class="verbatim">
+<strong>Разведение «Продолжение» (2.5.19; S-09).</strong> «Продолжение X» — создание новой композиционной концепт-сущности, в чей состав X входит как составляющая (K-D12); экземпляр новой сущности создаётся последствием акта (P2). Состав X не расширяется после создания (K-D12). Операции с X — только её собственные акты (P2, принцип самоопределения). <strong>Условие применимости:</strong> X не входит в состав другой концепт-сущности (§1.2, пятый); при нарушении — термин неприменим. Опоры: K-D12, §1.2 (пятый), P2.
+</div>
+
+<div class="descriptive">
+<strong>Слой «беседа / этап / идея» (2.5.19; иллюстрация, не ядро).</strong> Беседа — композиционная концепт-сущность; состав — этапы (K-D12). Этап — композиционная концепт-сущность; состав — идеи этапа. Идея — концепт-сущность (по аналогии). Акты, создающие идеи, упорядочены (D6); композиция возможна только из существующего (K-D11, K-D12). Продолжение беседы — новая беседа (разведение «Продолжение»). <em>Перенос непрерывности серии (K-T3) на идеи — по аналогии, опорой не является.</em>
+</div>
+
+<div class="verbatim">
+<strong>Данность возможности (решение П-5; 2.5.22; S-09, S-11).</strong> Возможность дана, если выполняется хотя бы один из пунктов; выполнение нескольких пунктов не запрещено.
+<ol style="margin:6px 0 0;">
+  <li><strong>(1) База.</strong> Возможность — P0: дана как неопределённая — без спецификации (K-S03 — вырожденно), без опоры на другую возможность (тело P0; Q-92(1)).</li>
+  <li><strong>(2) Экземпляр.</strong> Существует экземпляр концепт-сущности, проекция которого на концепт-возможность соответствует данной возможности (D4; K-D04) — то есть существует экземпляр данной возможности. Создание экземпляра — последствие P1 (P2); акт, создающий экземпляр, — частный случай (2).</li>
+  <li><strong>(3) Опора.</strong> Спецификация возможности (K-S03) задаётся в терминах возможностей, данных по (1)–(3); цепь опоры завершается на P0 (Q-92(1)). П.(3) самореферентен, но цепь опоры завершается на P0 — не цикл (антирекурсия описаний без порядка описаний, 2.5.16).</li>
+</ol>
+<strong>Чтение.</strong> «Задаётся» — мета-языковое отношение спецификации к возможности, как «описывает» (K-S03); не операция TE (S-15). Спецификация возможности не требует экземпляра; данность — по (1)–(3). Данность не порождает измерений: рождение измерений — K-A2, вне формулы. «Производная возможность» — описательное имя для возможностей, данных по (3); элементом не становится (§0.3: «наследование» изъято).
+<div class="descriptive" style="margin-top:10px;">
+<strong>Следствия (descriptive, не элементы).</strong> <em>С1 — применимость пунктов.</em> До первого акта дана только P0: (2) неприменим — экземпляров нет; (3) неприменим — спецификаций уровня нет (уровни — с первым актом, K-A2+). Первый акт делает применимым (2) (создание первичного экземпляра — актуализация по P0, P2) и делает возможным применение (3). Данность по (3) — статус, не событие; темпорального порядка нет. <em>С2 — независимость от экземпляра.</em> П.(2) требует экземпляр данной возможности. Независимость данности от экземпляра держится на (3), не на (2): возможность, спецификация которой задана и цепь опоры которой не содержит оборванных (2)-звеньев, остаётся данной при смерти всех экземпляров. Для возможностей вне спецификаций или с оборванной (2)-цепью данность зависит от (2) — экземпляров. <em>С3 — границы.</em> Количество к возможностям не фигурирует (O-1); данность не означает измерения с позицией (K-A2 — отдельный канал); комбинации возможностей (2б) — TE-MATH, формула операций над возможностями не требует.
+</div>
+<div class="note" style="margin-top:10px;">
+<strong>Оговорки.</strong> Задание спецификации — не P1-акт; субъект (Q-01) остаётся открытым. Формула не решает Q-01: (3) применим, только если спецификация задана; чем задана — открыто. Самореферентность п.(3) — цепь завершается на P0, не цикл (в теле, не отдельной теоремой). Полнота не утверждается: «всё задаваемое спецификацией дано» в ядро не вносится.
+</div>
+<em>Статус:</em> решение (S-11 — устранение противоречия П-5; самостоятельное обоснование).
+</div>
+
+<h2 class="part" id="p3">Раздел III. Интерфейс методология ↔ формализация</h2>
+
+<h3>3.1. Определения</h3>
+
+<table>
+  <thead>
+    <tr><th>Методология (§I)</th><th>Формализация (§II)</th><th>Сдвиг смысла</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Концепт</strong></td><td>P2 (два типа: возможность / сущность; два подтипа сущности)</td><td>Абстрактный / экземпляр (первичный / композиционный); «родитель» — описательно</td></tr>
+    <tr><td><strong>Навык</strong></td><td>D2</td><td>Навык — действие (не операция); «навык-канал» в D3 — Q-04</td></tr>
+    <tr><td><strong>Позиция</strong></td><td>D3 (место на измерении)</td><td>—</td></tr>
+    <tr><td><strong>Операция</strong></td><td>K-A1, K-A2 (составной акт)</td><td>—</td></tr>
+    <tr><td><strong>Нормализация</strong></td><td>P1 + K-D10</td><td>Применение к себе → значение</td></tr>
+    <tr><td><strong>Существование (режим)</strong></td><td>P2 + D6 + K-T3 + K-D10 + K-D11…K-D15</td><td>Два подтипа; первичный — с P0 (неопределённой); связь-проекция; Q-16(1) и Q-16(2) — решены</td></tr>
+    <tr><td><strong>Количественное измерение</strong></td><td>В чистой TE не формализуется; K-D13 — спецификация уровня</td><td>Формализация — в приложениях</td></tr>
+    <tr><td><strong>Макроуровень</strong></td><td>D5</td><td>«Пространство концепта + инкапсуляция»; «набор» — чтение через элементы (K-D12)</td></tr>
+    <tr><td><strong>Перечисляемое измерение</strong></td><td>Не формализуется</td><td>Методологическое</td></tr>
+    <tr><td><strong>Агрегат</strong></td><td>K-D10</td><td>Отношение → значение</td></tr>
+    <tr><td><strong>Пространство концепта</strong></td><td>Не формализуется; Q-04</td><td>Методологическое; TE-имя — «пространство концепта (L)» (§III.5); Q-04 сужен (Q-92(3), 2.5.16)</td></tr>
+  </tbody>
+</table>
+
+<h3>3.2. Принципы</h3>
+
+<table>
+  <thead>
+    <tr><th>Методология (§I)</th><th>Формализация (§II)</th><th>Сдвиг смысла</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Принцип самоопределения</strong></td><td>P1</td><td>—</td></tr>
+    <tr><td><strong>Принцип существования</strong></td><td>P2 + D6 + K-T3 + K-D10 + K-D11…K-D15</td><td>Два подтипа; связь-проекция; первичный — с P0; Q-16(1) и Q-16(2) — решены</td></tr>
+    <tr><td><strong>Принцип определения концепта</strong></td><td>Не формализован (Q-04); состав — K-D12; оговорка о первом композиционном</td><td>Правило порождения → механизм (не построен); Q-04 сужен (Q-92(3), 2.5.16)</td></tr>
+    <tr><td><strong>Принцип видимости</strong></td><td>D5, §1.2; каналы: K-D12 (состав с позициями — Q-91 закрыт), K-S03 (спецификация)</td><td>«Недоступность» → «инкапсуляция»; разведение 4</td></tr>
+    <tr><td><strong>Принцип единственности вхождения</strong></td><td>K-D12 (ограничение на состав); механизм — Q-89 (открыт)</td><td>«Линейность» → «единственность вхождения»</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Правила методологии и решение</h3>
+
+<table>
+  <thead>
+    <tr><th>Методология (§I)</th><th>Формализация (§II)</th><th>Сдвиг смысла</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>§1.3.1. Минимализм TE</strong></td><td>Не формализуется</td><td>—</td></tr>
+    <tr><td><strong>§1.3.2. Минимализм потребителей</strong></td><td>Обоснован K-S01</td><td>Правило + архитектурное соглашение</td></tr>
+    <tr><td><strong>Обрыв регресса</strong></td><td>Не формализуется</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h3>3.4. Регулятивные запреты O-N (в §2.6)</h3>
+
+<table>
+  <thead>
+    <tr><th>Элемент</th><th>Формализация</th><th>Сдвиг смысла</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Принцип «на дне не может быть ничего, что требует неопределённой операции»</strong></td><td>Следствие K-A1</td><td>—</td></tr>
+    <tr><td><strong>O-1…O-6 (примеры)</strong></td><td>Не формализуются (примеры)</td><td>—</td></tr>
+    <tr><td><strong>Критерий включения O-N</strong></td><td>K-A1 (применение к формулировкам)</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h3 id="p3-5">3.5. Чистый словарь ядра <span class="badge canon">канон</span></h3>
+
+<table>
+  <thead>
+    <tr><th>K-A/K-D/K-C</th><th>Чужой термин (категория B)</th><th>Чистое TE-имя</th><th>Статус</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>P2</strong></td><td>«Понятие»</td><td>«концепт-возможность» — синоним</td><td><span class="badge canon">синоним</span></td></tr>
+    <tr><td><strong>P2</strong></td><td>«Общий (один для многих)»</td><td>«родитель» (описательно); «много» — следствие</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-A1</strong></td><td>«операнд»</td><td>«элементы» — TE-имя</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-A1</strong></td><td>«пространство концептов L»</td><td>«пространство концепта (L)» — TE-имя (§1.1.1)</td><td><span class="badge wait">чистое (TE-имя; формализация — Q-04)</span></td></tr>
+    <tr><td><strong>D5</strong></td><td>«пространство концептов» (мн.)</td><td>«пространство концепта» (ед.) — TE-имя (§1.1.1)</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-D01</strong></td><td>«компонента вдоль M»</td><td>—</td><td><span class="badge wait">ожидает легализации</span></td></tr>
+    <tr><td><strong>K-D03</strong></td><td>«дельта», «конститутивная инвариантность»</td><td>«нулевая дельта» — TE-термин</td><td><span class="badge wait">«конститутивная инвариантность» — ожидает</span></td></tr>
+    <tr><td><strong>K-D06</strong></td><td>«отображение», «не инъективно», «конгруэнтность»</td><td>—</td><td><span class="badge wait">ожидает легализации</span></td></tr>
+    <tr><td><strong>K-D07</strong></td><td>«нейтральный элемент операции»</td><td>—</td><td><span class="badge wait">ожидает легализации</span></td></tr>
+    <tr><td><strong>K-D08</strong></td><td>«компонента», «дельта»</td><td>«нулевая дельта» — TE-термин</td><td><span class="badge wait">«компонента» — ожидает</span></td></tr>
+    <tr><td><strong>K-D09</strong></td><td>«точка», «вырождается»</td><td>«схлопывание» — рабочее</td><td><span class="badge wait">«точка/вырождается» — ожидают</span></td></tr>
+    <tr><td><strong>K-D10</strong></td><td>«класс эквивалентности»</td><td>«значение», «величина» — TE-термины</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-D11</strong></td><td>«момент», «порядок линии», «проверка»</td><td>«момент проверки» — TE-термин; «проверка» — TE-термин</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-D12</strong></td><td>«множество»</td><td>«набор», «состав», «сегмент» — TE-термины; «родитель», «составляющая» — описательные</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-D12</strong></td><td>«предел» (математический)</td><td>«предел» — описательно (не математический; Q-43)</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-D12</strong></td><td>«принцип одинарного линейного наследования»</td><td>снято; линейность → <em>Принцип единственности вхождения</em> (§1.2)</td><td><span class="badge canon">снято</span></td></tr>
+    <tr><td><strong>K-D13</strong></td><td>«количество», «порог»</td><td>«проекция», «состав» — TE-термины; количество — в спецификации</td><td><span class="badge wait">«порог» — ожидает</span></td></tr>
+    <tr><td><strong>K-D14</strong></td><td>«разрушение», «исход»</td><td>«смерть», «исход» — рабочие</td><td><span class="badge wait">«разрушение» — ожидает</span></td></tr>
+    <tr><td><strong>K-D15</strong></td><td>«проекция», «обратная ортогональная»</td><td>«проекция обратная ортогональная» — TE-термин</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-C01</strong></td><td>«сходится», «слой», «прообраз», «топология»</td><td>—</td><td><span class="badge wait">ожидают</span> (Q-43)</td></tr>
+    <tr><td><strong>K-C02</strong></td><td>«инволюция σ», «σ²=id», «орбиты»</td><td>«повторное применение акта, возвращающее в исходное состояние»; «пары позиций»</td><td><span class="badge canon">чистое TE-имя</span></td></tr>
+    <tr><td><strong>K-C03</strong></td><td>«инвариант», «преобразование», «неподвижная позиция»</td><td>—</td><td><span class="badge wait">ожидают</span></td></tr>
+    <tr><td><strong>K-C04</strong></td><td>«композиция», «операнд»</td><td>«последовательное применение»; «элементы»</td><td><span class="badge wait">«композиция» ожидает</span></td></tr>
+    <tr><td><strong>K-C05</strong></td><td>«биекция», «изоморфизм», «биективность»</td><td>«взаимно-однозначное соответствие позиций»</td><td><span class="badge wait">«изоморфизм» ожидает</span></td></tr>
+    <tr><td><strong>K-C08</strong></td><td>«перекрёстное умножение», «A/B»</td><td>—</td><td><span class="badge wait">ожидают</span></td></tr>
+    <tr><td><strong>K-T4</strong></td><td>«кумулятивность», «изъятие»</td><td>«кумулятивность линии» — TE-термин</td><td><span class="badge canon">чистое</span></td></tr>
+    <tr><td><strong>K-T5</strong></td><td>«каскад», «порог», «исход»</td><td>«ортогональность смерти», «исход» — TE-термины</td><td><span class="badge canon">чистое</span></td></tr>
+  </tbody>
+</table>
+
+<div class="descriptive">
+<strong>Иллюстрация: ноль / отсутствие / пустое (из TE-MATH; не TE-элемент).</strong>
+<ul style="margin:6px 0 0;">
+  <li><strong>Позиция-ноль</strong> — позиция на измерении отношения (K-D10); не «отсутствие».</li>
+  <li><strong>Отсутствие</strong> — нет позиции; не «пустой объект».</li>
+  <li><strong>Нейтральность</strong> — эффект ортогонален измерению результата (K-D07); не «ноль» и не «отсутствие».</li>
+</ul>
+<strong>Аналогия для Q-82:</strong> отсутствие C — не «пустой состав», а отсутствие C; отсутствие связи-проекции — не «связь с ничем», а прекращение связи; операции с C — не «неопределённые» (K-A1, случай B), а «невозможные» (C нет, K-D14).
+</div>
+
+<div class="descriptive">
+<strong>Иллюстрация: три случая (математический термин «сингулярность»; не TE-термин; Q-85).</strong>
+<ul style="margin:6px 0 0;">
+  <li><strong>0/0 (неопределённость)</strong> → K-A2: проекция даёт неопределённость, порождает измерение. <em>Предельный случай — K-A2+ (неопределённость до операции, P0).</em></li>
+  <li><strong>Устранимая особенность</strong> → K-D09: проекция даёт точку, уровень тривиален.</li>
+  <li><strong>Полюс (1/X при X=0)</strong> → K-D14: проекция не определена, позиции на уровне нет (смерть).</li>
+</ul>
+Математическая иллюстрация; «сингулярность» — не TE-термин. <strong>Q-85 закрыт: иллюстрация, не термин.</strong>
+</div>
+
+<h2 class="part" id="p4">Раздел IV. Реестр дна</h2>
+
+<p>Всё, что принимается без вывода.</p>
+
+<table>
+  <thead>
+    <tr><th>Элемент</th><th>Тип</th><th>Почему дно</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>P0, P1, P2</strong></td><td>Примитивы</td><td>Ниже них нет ничего</td></tr>
+    <tr><td><strong>D1–D6</strong></td><td>Первичные допущения</td><td>Строгих цепочек от P0–P2 нет (Q-36).</td></tr>
+    <tr><td><strong>§1.2 (пять принципов)</strong></td><td>Принципы</td><td>Методологическая рамка; формализация — в §II (D5, K-D12 и др.).</td></tr>
+    <tr><td><strong>K-A1, K-A2 (вкл. K-A2+), K-A3</strong></td><td>Аксиомы</td><td>Принимаются</td></tr>
+    <tr><td><strong>K-D01…K-D15</strong></td><td>Определения</td><td>Вводят термины.</td></tr>
+    <tr><td><strong>K-S01…K-S05</strong></td><td>Соглашения</td><td>Принимаются</td></tr>
+    <tr><td><strong>Обрыв регресса</strong></td><td>Решение</td><td>Выбор третьего пути</td></tr>
+    <tr><td><strong>C9 (2.5.18); П-2 (2.5.19/2.5.20); П-5 (2.5.22)</strong></td><td>Решения</td><td>Приняты.</td></tr>
+  </tbody>
+</table>
+
+<h2 class="part" id="p5">Раздел V. Открытые вопросы</h2>
+
+<p>Единое пространство Q-N в чистой TE. Лакуны Q-08–Q-11, Q-13–Q-15, Q-17–Q-32, Q-34–Q-35, Q-38–Q-39, Q-45 — в TE-MATH. Q-51…Q-72 — резерв.</p>
+
+<table>
+  <thead>
+    <tr><th>Q-N</th><th>Вопрос</th><th>Статус</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Q-40</strong></td><td>Разделение TE на слои</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-44</strong></td><td>Разделение правил методологии и развития</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-46</strong></td><td>Цель создания TE и разделение минимализма</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-47</strong></td><td>Переход через неопределённость</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-48</strong></td><td>Три случая сравнения (A/B/C); §2.7</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-49</strong></td><td>Структура перехода (вход → процесс → выход)</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-50</strong></td><td>Разведение «самоопределения» — §0.3.1. <span class="badge closed">решено</span> (2.5.15).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-01</strong></td><td>Субъект акта самоопределения. <strong>2.5.22:</strong> формула П-5 (задание спецификации) Q-01 не решает; остаётся открытым.</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-02</strong></td><td>Глубина ортогонального измерения</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-03</strong></td><td>Критерий тождества при неединичных результатах</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-04</strong></td><td>Роль агрегата и пространства концепта. <strong>Сужен (Q-92(3), 2.5.16):</strong> происхождение форм — данность через описание; механизм порождения экземпляров остаётся не формализован; тело не тронуто; статус — открыт.</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-05</strong></td><td>Сводится ли вердикт истинности к вердикту тождественности?</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-06</strong></td><td>Минимальность P0–P2</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-07</strong></td><td>Формализация адаптеров</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-12</strong></td><td>Статус K-C06. <span class="badge closed">решено</span> (2.5.15).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-16</strong></td><td><strong>Подтема (1) — решено (2.5.13); подтема (2) — решено (2.5.17). Q-16 в целом закрыт.</strong></td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-33</strong></td><td>Следует ли симметрия различения из D1</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-36</strong></td><td>Выводимы ли D1–D6 из P0–P2</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-37</strong></td><td>Сводится ли принцип регулятивных запретов к D1–D6 без K-A1?</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-41</strong></td><td>Переименование K-D10 «значение» → «эквивалент»</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-42</strong></td><td>Статус K-T1 и K-T2. <span class="badge closed">решено</span> (2.5.15).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-43</strong></td><td>K-C01 требует топологии</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-89</strong></td><td>Механизм принципа единственности вхождения в ортогональном измерении. TE не рассматривает; открыт для приложений.</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-91</strong></td><td>Видимость вниз. <span class="badge closed">решено</span> (2.5.15): состав (K-D12) с позициями (P2; K-A1 — хотя бы в одном измерении). «Что-либо ещё?» — нет.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-92</strong></td><td>Описанная концепт-возможность. <span class="badge closed">введён и решён</span> (2.5.16).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-93</strong></td><td>Регистрация исхода контейнером. <span class="badge open">открыт</span> (введён 2.5.21; ранее — Q-XX). Регистрация исхода как такового не определена; регистрируемо — только исчезновение видимости (Q-91). Исход не имеет направления (K-T5). См. §2.7 «Измерение возможностей».</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>Q-94</strong></td><td>Конец стартовой серии. <span class="badge open">открыт</span> (введён 2.5.21). У первичного конец серии не определён; не смерть и не исход (P0 вне области смерти). При переносе в TE-UNIVERSE — входное допущение (K-S01).</td><td><span class="badge open">открыто</span></td></tr>
+    <tr><td><strong>C9</strong></td><td>Первое измерение = ортогональное измерение проверки. <span class="badge closed">решено</span> (2.5.18); примечание K-A2 и оговорка K-A3 синхронизированы (2.5.19, S-13).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-73</strong></td><td>Внешний акт разрушения. <span class="badge closed">решено</span>: нет. Смерть — через отсутствие проекции (K-D13). Первичный бессмертен — следствие непроверяемости проекции на P0. <strong>P0 — вне области смерти (тело P0).</strong></td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-74</strong></td><td>K-D14 — отдельное определение или предельный случай K-D09? <span class="badge closed">решено</span>: раздельны.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-75</strong></td><td>Инкапсуляция измерения vs состава. <span class="badge closed">решено</span>: риторический.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-76</strong></td><td>Смерть концепта на новом измерении. <span class="badge closed">решено</span>: та же проверка (K-D13).</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-77</strong></td><td>Смерть измерения. <span class="badge closed">решено</span>: не смертно.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-78</strong></td><td>Количественные требования — спецификация уровня? <span class="badge closed">решено</span>: спецификация уровня.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-79</strong></td><td>Различение значений при одной линии. <span class="badge closed">решено</span>: величина — позиция проекции; совпадение величин.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-80</strong></td><td>Чем рождение отличается от смерти? <span class="badge closed">решено</span>: ничем по механизму; асимметрия последствий.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-81</strong></td><td>Одно ортогональное измерение или разные? <span class="badge closed">решено</span>: одно (измерение проверки). Основание — K-A3.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-82</strong></td><td>Смерть как триггер нового измерения? <span class="badge closed">решено</span>: нет. <em>Оговорка (2.5.19):</em> Q-82 — об операциях с C после такта; проверка внутри такта — K-D13/K-A3, не Q-82.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-83</strong></td><td>«Исход» — где определить? <span class="badge closed">решено</span>: §1.1.2.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-84</strong></td><td>K-D15 — новый элемент или расширение K-D04? <span class="badge closed">решено</span>: расширение.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-85</strong></td><td>«Сингулярность» — иллюстрация или TE-термин? <span class="badge closed">решено</span>: иллюстрация.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-86</strong></td><td>Политика forward refs. <span class="badge closed">решено</span>.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-87</strong></td><td>Концепт-возможность как «поле комбинаций возможностей»? <span class="badge closed">снят</span>: поле — метафора.</td><td><span class="badge closed">снят</span></td></tr>
+    <tr><td><strong>Q-88</strong></td><td>Концепт-возможность первичного концепта. <span class="badge closed">решено</span>: у первичного концепт-возможность — P0 (неопределённая); K-D13/K-D14 не выполняются; на потомков не влияет.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>Q-90</strong></td><td>Повторное вхождение после смерти наследника. <span class="badge closed">решено</span>: смерть наследника не замораживает (K-D14); состав не меняется (K-D12); принцип единственности вхождения про вхождение, не про повторное вхождение.</td><td><span class="badge closed">решено</span></td></tr>
+    <tr><td><strong>П-2</strong></td><td>Регистрация исхода смерти в измерении возможностей. <span class="badge closed">закрыт</span> (2.5.19/2.5.20). Мёртвого состояния нет; регистрация не требуется; из §V удалён (2.5.21); запись — §0.3.</td><td><span class="badge closed">закрыто</span></td></tr>
+    <tr><td><strong>П-5</strong></td><td>Данность: описание как источник. <span class="badge closed">закрыт</span> (2.5.22). Данность — по формуле П-5 (§2.7); описание — чтение (K-S03), не источник. Тело — контекст-файл (S-18).</td><td><span class="badge closed">закрыто</span></td></tr>
+  </tbody>
+</table>
+
+<h2 class="part" id="p6">Раздел VI. Правила развития TE <span class="badge canon">канон</span> <span class="badge rule-v">правило ведения</span></h2>
+
+<div class="verbatim">
+<strong>S-09. Запрет немого изъятия и введения.</strong> Любое изъятие или введение оформляется записью в реестре отклонений (§0.3).
+</div>
+
+<div class="verbatim">
+<strong>S-10. Открытость фиксаций.</strong> Любое определение, принцип или правило могут быть уточнены.
+</div>
+
+<div class="verbatim">
+<strong>S-11. Честность статусов.</strong> «Канон» — не «доказано»; «гипотеза» — не «почти доказано»; «проект» — не «почти канон». <strong>Изменение статуса элемента требует самостоятельного обоснования; изменение статуса соседнего элемента обоснованием не является.</strong>
+</div>
+
+<div class="verbatim">
+<strong>S-12. Разделение слоёв.</strong> Методология (§I) и формальное ядро (§II) разделены; интерфейс — §III; правила развития TE (§VI) отделены от правил методологии; различения (§2.7) отделены от аксиом (§2.2) и следствий (§2.6); теоремы (§2.5) отделены от следствий (§2.6).
+</div>
+
+<div class="verbatim">
+<strong>S-13. Один источник на одно правило.</strong>
+</div>
+
+<div class="verbatim">
+<strong>S-14. Разделение субъектов правил.</strong>
+</div>
+
+<div class="verbatim">
+<strong>S-15. Запрет фантомных ссылок.</strong> В изложении TE не упоминаются термины, не определённые в TE. <em>Исключения:</em> (1) §0.3 (реестр отклонений); (2) §III.5 (чистый словарь ядра); (3) употребление терминов категории B в §II со статусом «ожидает легализации»; (4) протокол чтения (ссылки на изъятые понятия и правила чтения). §1.1.1 — чист. Ссылки вперёд между K-D запрещены; ссылки вперёд на K-S и из P/D/K-A на K-D — допустимы (Q-86).
+</div>
+
+<div class="verbatim">
+<strong>S-16. Правило отбора для словаря и синхронизация.</strong>
+<ul style="margin:6px 0 0;">
+  <li><strong>§1.1.2:</strong> уточнения общего языка.</li>
+  <li><strong>§III.5:</strong> уточнения чужой дисциплины — «ожидает легализации в адаптере».</li>
+  <li><strong>Критерий:</strong> если термин уточняет общий смысл — §1.1.2; если чужую дисциплину — §III.5; если не уточняет ничего — не заносится.</li>
+</ul>
+</div>
+
+<div class="verbatim">
+<strong>S-17. Соответствие префикса типу.</strong> Префикс элемента должен соответствовать его типу: P — примитив; D — первичное допущение; K-A — аксиома; K-D — определение; K-S — соглашение; K-T — теорема или гипотеза; K-C — следствие; K-M — метод. Несоответствие префикса и типа — нарушение. <em>Оговорка:</em> K-A2+ — расширение K-A2, не новый номер (внутри K-A2 отдельным абзацем).
+</div>
+
+<div class="verbatim">
+<strong>S-18. Чистая версия и архив.</strong> Канонический документ — чистая редакция: содержит только актуальное состояние. История изменений — в архивных файлах предыдущих редакций. §0.3 — реестр отклонений текущего состояния (S-09), не история.
+</div>
+
+<h2 class="part" id="p7">Итог</h2>
+
+<div class="oknote">
+<strong>Канонический документ TE, ред. 2.5.23 (чистая редакция).</strong> P2 — два типа: концепт-возможность (абстрактный, родитель — описательно; дана до проекции; «существует» — обиходное чтение) и концепт-сущность (экземпляр; два подтипа: первичный / композиционный). <strong>P0 — неопределённая концепт-возможность:</strong> структурные свойства есть, содержательных определений нет; неоперабельна (K-A1); терминальный родитель (описательно: предел); примитив; <strong>вне области смерти: K-D13/K-D14 к P0 не применяются — следствие неоперабельности (тело P0)</strong>. <strong>P1 — первый акт; первый навык — повторимость P1 (D2); рождает первое измерение (K-A2+).</strong> Первичный — с неопределённой концепт-возможностью (P0); проекция не проверяема; K-D13/K-D14 не выполняются. Композиционный — со связью-проекцией. Связь = проекция. Смерть = отсутствие проекции. Одна стартовая линия; состав — только из концептов-сущностей; <strong>Принцип единственности вхождения</strong> (§1.2, пятый). Смерть наследника не замораживает (Q-90, K-D14). Транзитивное вхождение — состав + видимость вниз (D5). Проверка параметров → исход; <strong>единственность ортогонального измерения проверки — K-A3 (аксиома)</strong>; внешнего акта нет; <strong>P0 — вне области смерти (тело P0)</strong>. Величина — результат проекции на измерение, отождествляемый с позицией; значения равны через совпадение величин; «1» — значение (K-D10), «позиция» — место (не синоним). Две категории концептов-сущностей: первичный, композиционный. Ортогонально измерение (D3), не концепт. Вверх/вниз — иерархия макроуровней (D5): вниз — к источникам обоих типов; концепт-сущности — состав (K-D12) с позициями (P2; K-A1 — хотя бы в одном измерении), концепт-возможность — спецификация (K-S03). <strong>§1.2:</strong> концепту-сущности доступны концепты обоих типов (по P2); каналы — состав с позициями / спецификация. <strong>§0.3.1, разведение 4:</strong> доступ / видимость / спецификация / проекция-связь; Q-91 закрыт (2.5.15); «видимое» для концепт-сущностей — только состав. <strong>Разведение 5 (2.5.21; 2.5.22 — пометка):</strong> проекция-результат / проекция-связь; формула П-5 использует проекция-связь (п.(2)), не проекция-результат. <strong>Слои имён</strong> (§0.3.1): P0/P1/P2 — примитивы; концепт-возможность/концепт-сущность — типы; первичный/композиционный — подтипы; родитель/предел/наследник — описательные; «P2» — примитив, не тип. <strong>Q-16(1) закрыт (2.5.13), Q-16(2) закрыт (2.5.17):</strong> линия — серия актов (D6); первичный экземпляр — первый результат серии, не носитель; D6 и D3 не тождественны; отношение в ядре не определено; в TE-UNIVERSE — входное допущение. <strong>2.5.15 — короткая серия:</strong> Q-50, Q-42, Q-12, Q-91 закрыты. <strong>2.5.16 — Q-92 введён и решён:</strong> антирекурсия описаний без порядка описаний; данность не ограничена доступом и уровнем описания (2а); 2б — TE-MATH; различение «данность / существование» (§2.7); Q-04 сужен. <strong>2.5.17 — синхронизация по S-13:</strong> протокол «Вверх/вниз» с позициями; K-C06 descriptive; разведение 4 — «данное»; Q-16(2) внесён; реестр — записи 2.5.15. <strong>2.5.18 — пакет A–E:</strong> A1 — «существует» обиходное (тела не тронуты); A2 — макроуровень = пространство концепта + инкапсуляция (D5); A3 — P0 вне области смерти; A4 — копия момента: субъект — концепт-сущность; A5 — §0.1 «проверка на математике — TE-MATH»; A6 — Q-92(1) «данность которых установлена»; A7 — P2 «единственный экземпляр P0»; B8 — «позиция — не число и не количество»; C9 — разведение (S-09); D10 — K-A2+ опора; D11 — D3 примечание; E — мелкие. <strong>2.5.19 — синхронизация C9 (S-13):</strong> примечание K-A2 и оговорка K-A3 приведены в соответствие; <strong>смерть — конец такта:</strong> оговорки к K-D14/§1.1.2/K-T5; <strong>§2.7 «такт»</strong> (descriptive); <strong>§2.7 «Измерение возможностей»</strong>; <strong>§2.7 «Продолжение»</strong> (разведение); <strong>§2.6 K-C09</strong> (кандидат); <strong>§2.7 descriptive «беседа / этап / идея»</strong>; <strong>§2.7 «формула данности»</strong> (кандидат); <strong>Q-82</strong> — оговорка; <strong>П-2 закрыт</strong>; <strong>П-7 ужесточён</strong>. <strong>2.5.20 — запись 5 «Измерение возможностей» (S-09):</strong> имя ортогонального измерения проверки (K-A3, C9); исход — результат проекции (K-D15) внутри такта; смерть — конец такта; мёртвого состояния нет; <strong>у смерти нет TE-исхода</strong>; регистрация контейнером — открыта (Q-XX → Q-93); «Такт» — отрезок серии актов (S-13); «Исход такта» (выход) — изъято (S-15); «Q-80» из опор убран (S-13). <strong>2.5.21 — синхронизации по S-13 (13 правок):</strong> A1 — K-D14, оговорка Q-73: «смерть C — исчезновение позиций в видимом контейнера (Q-91); состав не меняется (K-D12); исход не сигнал (K-T5)»; A2 — «наружу» изъято, замена «исход не имеет направления (K-T5)»; «регистрация исхода контейнером — открыта (Q-93…)», «регистрация исхода как такового не определена»; B1 — опоры §2.7 «Исход / смерть» (D6, Q-16(1), K-T4); B2 — формула данности п.(3): проекция-результат восстановлена; разведение 5; B3 — «такт» ↔ «сегмент»: оговорка (один объект, два имени); B4 — §V: П-2, П-7 удалены (П-N не канон); П-2 — закрыт (запись §0.3, 2.5.19); П-7 — перенесён в контекст-файл; B5 — Q-XX, Q-N → Q-93; B6 — §IV: даты П-2 «2.5.19/2.5.20»; B7 — header 2.5.20 п.6 удалён (дубль п.3); C1 — K-D15: оговорка «оставляет» — внутри такта; C2 — запись 5: «регистрация не требуется» / «регистрация открыта» разведены; C3 — Q-94 введён (конец стартовой серии, открыт); C4 — K-T3 proof: пометка об O-2. <strong>2.5.21a — микроправка §0.3:</strong> строка П-2/П-7 (2.5.19) — «наружу» → «не имеет направления (K-T5)»; «Q-N» → «Q-93». <strong>2.5.22 — решение П-5 (данность) и синхронизации:</strong> §2.7 «Формула данности» — кандидат → решение (S-11, устранение противоречия П-5); п.(1) База (P0), п.(2) Экземпляр (проекция-связь, D4, K-D04), п.(3) Опора (спецификация, K-S03); «Чтение» (мета-языковое «задаётся»/«описывает»); С1–С3; оговорки; §2.7 «данность / существование» синхронизировано; протокол синхронизирован; §0.3.1 разведение 5 — пометка «п.(2) использует проекция-связь, не проекция-результат»; K-C09 — условная редакция (B3); §0.3 — записи «описание как источник данности — снято», «(2) Проекция → (2) Экземпляр», «канал измерений → рождение измерений», «Единственная возможность, не составленная из других — убрано»; «Что остаётся открытым» — П-5 убран. <strong>2.5.23 — K-S05 (адаптер) и расширение S-09:</strong> K-S05 введён (§2.4) — адаптер как позиция структуры K-S01, не слой; три аспекта (канал материала, канал опоры, место приёмки); уточняет K-S01; закрывает фантомную ссылку «адаптер» (S-15). S-09 (тело) расширено: «изъятие» → «изъятие или введение» (S-13). K-S05 п.(iii) — «(S-09)». K-S01 — пометка «Уточнение адаптера — K-S05». §0.3 «В силе»: K-S01–K-S05. <strong>TE-UNIVERSE — приложение; цель зафиксирована в §0.1; в TE не входит.</strong> Префиксы соответствуют типам (S-17; K-A2+ — расширение). Политика forward refs зафиксирована (Q-86). Note к D6: В TE определён только порядок актов; хранение помимо порядка не определено. История — в архиве (S-18).
+</div>
+
+<div class="recnote">
+<strong>Что остаётся открытым.</strong> Q-89, Q-49, Q-37, Q-43, Q-05, Q-01–Q-04, Q-06–Q-07, Q-33, Q-36, Q-41; Q-93 (регистрация исхода контейнером); Q-94 (конец стартовой серии). (Q-04 — открыт, пометка «сужен (Q-92(3), 2.5.16)». Q-12, Q-42, Q-50, Q-91 закрыты в 2.5.15; Q-92 введён и решён в 2.5.16; Q-16(2) закрыт в 2.5.17; C9 решён 2.5.18, синхронизирован 2.5.19; Q-87 снят; П-2 закрыт 2.5.19/2.5.20; Q-93 введён 2.5.21; Q-94 введён 2.5.21; П-5 закрыт 2.5.22.)
+</div>
+
+<div class="note">
+<strong>Что дальше.</strong> 2.5.23 — канон (чистая редакция). Дальше — TE-MATH (первым — вопрос, чего требует спецификация натурального ряда: 2а достаточно или нужна полнота 2б), либо облегчённый аудит 2.5.23.
+</div>
+
+<hr class="sep">
+
+<p class="small">
+Конец документа. Теория элементарности, ред. 2.5.23 (чистая редакция) · 2026-11-15.
+P2: два типа — концепт-возможность (абстрактный, родитель — описательно; дана до проекции; «существует» — обиходное чтение) / концепт-сущность (экземпляр; два подтипа: первичный / композиционный). P0 — неопределённая концепт-возможность; неоперабельна; терминальный родитель (описательно: предел); примитив; вне области смерти: K-D13/K-D14 к P0 не применяются. P1 — первый акт; первый навык — повторимость P1; K-A2+ — предельный случай. K-A3 — единственность ортогонального измерения проверки. Принцип единственности вхождения — §1.2, пятый. Связь = проекция. Смерть = отсутствие проекции; смерть — конец такта; мёртвого состояния нет; у смерти нет TE-исхода. Измерения не смертны. Одна стартовая линия; состав — только из концептов-сущностей; транзитивное вхождение — состав + видимость вниз (D5); проверка параметров → исход; одно ортогональное измерение проверки (K-A3); внешнего акта нет; P0 — вне области смерти. «1» — значение (K-D10); «позиция» — место (не синоним). Макроуровень — пространство концепта + инкапсуляция (D5). Разведение 3 — «история / архив». Разведение 4 — «доступ / видимость / спецификация» (§0.3.1); Q-91 закрыт; «видимое» для концепт-сущностей — только состав. Разведение 5 — «проекция-результат / проекция-связь» (2.5.21; 2.5.22 — пометка). Различение «состав / измерение» — §2.7. Различение «рождение измерения / ортогональное измерение проверки» — §2.7 (S-09); C9 (2.5.18); синхронизировано 2.5.19 (S-13). «Такт» — descriptive (§2.7); отрезок серии актов; оговорка «один объект с сегментом» (2.5.21). «Измерение возможностей» — §2.7 (2.5.20, S-09); П-2 закрыт; Q-93 открыт; у смерти нет TE-исхода; «наружу» изъято (2.5.21). «Продолжение X» — §2.7 (S-09). K-C09 (кандидат; условная редакция 2.5.22) — §2.6. Слои имён — §0.3.1. Note к D6: В TE определён только порядок актов. Q-16(1) закрыт (2.5.13); Q-16(2) закрыт (2.5.17). 2.5.15 — короткая серия Q-50 → Q-42 → Q-12 → Q-91 закрыта. 2.5.16 — Q-92 введён и решён; Q-04 сужен. 2.5.17 — синхронизация по S-13. 2.5.18 — пакет A–E. 2.5.19 — синхронизация C9; смерть — конец такта; «такт»; «Измерение возможностей»; «Продолжение»; K-C09 (кандидат); Q-82 — оговорка; П-2 закрыт; П-7 ужесточён. 2.5.20 — запись 5 «Измерение возможностей» (S-09); «Такт» — отрезок; «Исход / смерть» — разведение; «Исход такта» (выход) — изъято; Q-80 из опор убран; у смерти нет TE-исхода. 2.5.21 — 13 правок S-13: K-D14 оговорка Q-73; «наружу» изъято; опоры §2.7; формула данности п.(3); разведение 5; «такт/сегмент»; §V без П-2/П-7; Q-XX/Q-N → Q-93; даты П-2; header 2.5.20 п.6 удалён; K-D15 оговорка; разведение «регистрация не требуется»/«регистрация открыта»; Q-94 введён; K-T3 proof пометка об O-2. <strong>2.5.21a — микроправка §0.3:</strong> «наружу» → «не имеет направления»; «Q-N» → «Q-93» в строке П-2/П-7. <strong>2.5.22 — решение П-5 (данность):</strong> §2.7 «Формула данности» — кандидат → решение; п.(1) База (P0); п.(2) Экземпляр (проекция-связь); п.(3) Опора (спецификация); С1–С3; синхронизации; K-C09 — условная редакция (B3). <strong>2.5.23 — K-S05 (адаптер); S-09 — «изъятие или введение»; K-S01 — пометка.</strong> TE-UNIVERSE — приложение; цель — в §0.1. История изменений — в архивных файлах. TE-MATH, LEMS, TE-UNIVERSE, TE-IT, TE-AI не входят в чистую TE.
+</p>
+
+</div>
+</body>
+</html>

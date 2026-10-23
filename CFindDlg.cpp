@@ -156,8 +156,6 @@ void CFindDlg::PaintToCDC(CDC* DCMem)
 
 			SDrawSettings oldDrawSet = m_pData->curCalc.DrawSet;
 
-			m_pData->curCalc.DrawSet.iShowFlags = 0;
-
 			RECT re = { 0 };
 			GetClientRect(&re);
 
@@ -173,7 +171,7 @@ void CFindDlg::PaintToCDC(CDC* DCMem)
 
 			m_pData->curCalc.Group->SetViewPoint(100.0, 100.0, m_XYZ);
 
-			m_pData->curCalc.Group->GetMinMaxTracePos(m_pData->curCalc.DrawSet.PosMin, m_pData->curCalc.DrawSet.PosMax, 0, m_XYZ | SP_DRAW_MAX_ID);
+			m_pData->curCalc.Group->GetMinMaxTracePos(m_pData->curCalc.DrawSet.PosMin, m_pData->curCalc.DrawSet.PosMax, m_pData->curCalc.DrawSet.ViewPoint);
 			SPos TraceSize;
 			TraceSize.SET_AS_DELTA(m_pData->curCalc.DrawSet.PosMax, m_pData->curCalc.DrawSet.PosMin);
 
@@ -216,32 +214,35 @@ void CFindDlg::PaintToCDC(CDC* DCMem)
 			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
 
 			txtlen = sprintf_s(tmps, 300, "MinRelDistR %5.5g  MaxRelDistR %5.5g     MinRelDistP %5.5g  MaxRelDistP %5.5g     MinRelSpeed %5.5g  MaxRelSpeed %5.5g", 
-				m_pData->curCalc.Stat.Rel_Min.Real_Distance.MMValue, m_pData->curCalc.Stat.Rel_Max.Real_Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.Phantom_Distance.MMValue, 
-				m_pData->curCalc.Stat.Rel_Max.Phantom_Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat.Rel_Max.RelVelocity.MMValue);
+				m_pData->curCalc.Stat->Rel_Min.Real_Distance.MMValue, m_pData->curCalc.Stat->Rel_Max.Real_Distance.MMValue, m_pData->curCalc.Stat->Rel_Min.Phantom_Distance.MMValue, 
+				m_pData->curCalc.Stat->Rel_Max.Phantom_Distance.MMValue, m_pData->curCalc.Stat->Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat->Rel_Max.RelVelocity.MMValue);
 			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
 
-//			txtlen = sprintf_s(tmps, 300, "DltMinRelDistance %5.5g  DltMinRelSpeed %5.5g  DltMaxRelSpeed %5.5g", m_pData->curCalc.Stat.Rel_Min.Distance.MMValue - 
-// m_pData->curCalc.Stat.Prev_Rel_Min.Distance.MMValue, m_pData->curCalc.Stat.Rel_Min.RelVelocity.MMValue - m_pData->curCalc.Stat.Prev_Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat.Rel_Max.RelVelocity.MMValue - m_pData->curCalc.Stat.Prev_Rel_Max.RelVelocity.MMValue);
+//			txtlen = sprintf_s(tmps, 300, "DltMinRelDistance %5.5g  DltMinRelSpeed %5.5g  DltMaxRelSpeed %5.5g", m_pData->curCalc.Stat->Rel_Min.Distance.MMValue - 
+// m_pData->curCalc.Stat->Prev_Rel_Min.Distance.MMValue, m_pData->curCalc.Stat->Rel_Min.RelVelocity.MMValue - m_pData->curCalc.Stat->Prev_Rel_Min.RelVelocity.MMValue, m_pData->curCalc.Stat->Rel_Max.RelVelocity.MMValue - m_pData->curCalc.Stat->Prev_Rel_Max.RelVelocity.MMValue);
 //			posY += 20; TextOutA(hDC, 1, posY, tmps, txtlen);
 
 			GroupSummaryInfo GrInfo_Cur;
 			m_pData->curCalc.Group->GetGroupSummaryInfo(&GrInfo_Cur, m_pData->curCalc.Time.GetCurTime());
 
 			txtlen = sprintf_s(tmps, 300, "Group Velocity %3.3g | X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.GroupVelocity, GrInfo_Cur.Speed_3D.X, GrInfo_Cur.Speed_3D.Y, GrInfo_Cur.Speed_3D.Z);
-			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
+			TextOutA(hDC, 1, posY += 25, tmps, txtlen);
 			txtlen = sprintf_s(tmps, 300, "Group Accel %3.3g | X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.Acceleration, GrInfo_Cur.Acceleration_3D.X, GrInfo_Cur.Acceleration_3D.Y, GrInfo_Cur.Acceleration_3D.Z);
 			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
 			txtlen = sprintf_s(tmps, 300, "Group Pos X=%3.3g Y=%3.3g Z=%3.3g", GrInfo_Cur.Position.X, GrInfo_Cur.Position.Y, GrInfo_Cur.Position.Z);
+			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
+			txtlen = sprintf_s(tmps, 300, "Extern Acc X=%g Y=%g Z=%g", m_pData->curCalc.ExtConstAcc.X, m_pData->curCalc.ExtConstAcc.Y, m_pData->curCalc.ExtConstAcc.Z);
 			TextOutA(hDC, 1, posY += 20, tmps, txtlen);
 
 
 			posY += 10;
 			for (int i = 0; i < m_PtrCount; i++)
 			{
-				SPos tmp = m_pData->curCalc.Group->m_Array[i]->GetCurVelocity();
+				CSpParticle* pParticle = m_pData->curCalc.Group->m_Array[i];
+				SPos tmp = pParticle->GetCurVelocity();
 				posY += 20; 
-				DCMem->SetTextColor(mRGB[(i) % 16]);
-				txtlen = sprintf_s(tmps, 300, "%cP_%0.2d Vel / Pos", m_pData->curCalc.Group->m_Array[i]->GetParticleType() != SP_TYPE_NEGATIVE ? 'N':'A', i);
+				DCMem->SetTextColor(pParticle->m_TraceSettings.Normal.Color);
+				txtlen = sprintf_s(tmps, 300, "%cP_%0.2d Vel / Pos", pParticle->GetParticleType() != SP_TYPE_NEGATIVE ? 'N':'A', i);
 				TextOutA(hDC, 1, posY, tmps, txtlen);
 
 				int tmpPosX = 130;
@@ -259,7 +260,7 @@ void CFindDlg::PaintToCDC(CDC* DCMem)
 				txtlen = sprintf_s(tmps, 300, "Z%3.3g", tmp.Z);
 				TextOutA(hDC, tmpPosX, posY, tmps, txtlen);
 
-				m_pData->curCalc.Group->m_Array[i]->GetCurPosition(tmp);
+				pParticle->GetCurPosition(tmp);
 
 				tmpPosX += txtlen * 8 + 5;
 				txtlen = sprintf_s(tmps, 300, " / X%3.3g", tmp.X);
@@ -293,7 +294,7 @@ void CFindDlg::OnTimer(UINT_PTR nIDEvent)
 		if (m_pData)
 		{
 			KillTimer(nIDEvent);
-			if (m_pData->m_FIND_REFRESH < 500)	m_pData->m_FIND_REFRESH = 500;
+			if (m_pData->m_FIND_REFRESH < m_pData->m_FIND_REFRESH_Set)	m_pData->m_FIND_REFRESH = m_pData->m_FIND_REFRESH_Set;
 
 			if (m_LiveCntr >= m_pData->m_FIND_REFRESH)
 			{
@@ -358,10 +359,13 @@ void CFindDlg::OnBnClicked_Save()
 			hOldBitmap = (HBITMAP)DCMem.SelectObject(m_hDCBitmap);
 
 			char fileMane[500];
-			sprintf_s(fileMane, "BMP\\FIND_NP%d_C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_nc%0.3d_PT%g_%I64d.bmp", 
-				m_pData->curCalc.Group->GetCount(), m_pData->curCalc.ClassicType, m_pData->curCalc.AdditiveType, 
-				m_pData->curCalc.WindType, m_pData->curCalc.DensityCalcType, m_pData->curCalc.AccCalcType, m_pData->curCalc.DensityDerivLevel,
-				m_pData->stat.Count, m_pData->curCalc.ParentSpaceThickness, GetTickCount64());
+			sprintf_s(fileMane, "BMP\\FIND_Thr%d_%I64d__PCnt0.3%d_NP%d_AP%d__C%d_ADD%d_Wind%d_DCT%d_ACT%d_DL%d_STAT%d_PT%g.bmp", 
+				m_pData->curCalc.Group->m_ThreadsCur, GetTickCount64(),
+				m_pData->curCalc.Group->GetCount(), m_pData->curCalc.Group->PartCntr.GetCurrent().GetCount(SP_TYPE_POSITIVE), m_pData->curCalc.Group->PartCntr.GetCurrent().GetCount(SP_TYPE_NEGATIVE),
+				m_pData->curCalc.ClassicType, m_pData->curCalc.AdditiveType, m_pData->curCalc.WindType, m_pData->curCalc.DensityCalcType,
+				m_pData->curCalc.AccCalcType, m_pData->curCalc.DensityDerivLevel, m_pData->stat.Count, m_pData->curCalc.ParentSpaceThickness);
+
+
 			SaveBitmap(fileMane, DCMem, m_hDCBitmap);
 
 			DCMem.SelectObject(hOldBitmap);
@@ -389,6 +393,13 @@ void CFindDlg::OnBnClickedButtonMse()
 				if (PrevValue == SP_DRAW_PART_ALL) m_XYZ |= SP_DRAW_PART_ETERNAL;
 				else
 					if (PrevValue == SP_DRAW_PART_ETERNAL) m_XYZ |= SP_DRAW_PART_MAIN;
+
+		char tmpS[8];
+		tmpS[0] = (m_XYZ & SP_DRAW_PART_MAIN) ? 'M' : 'm';
+		tmpS[1] = (m_XYZ & SP_DRAW_PART_SECONDARY) ? 'S' : 's';
+		tmpS[2] = (m_XYZ & SP_DRAW_PART_ETERNAL) ? 'E' : 'e';
+		tmpS[3] = 0;
+		SetDlgItemTextA(m_hWnd, IDC_BUTTON_MSE, tmpS);
 
 		m_uRedrawFlag = 1;
 }
