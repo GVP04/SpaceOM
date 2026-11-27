@@ -1034,7 +1034,7 @@ int CSP_Group::ComputeParticleDataAtPhantomBarrier(SData& out_Data, int in_IdPar
 				double dTmp = tmp.LEN();
 				ASSERT(dTmp == m_pCalc->Critical.Distance);
 				tmp.SET_AS_DELTA(out_Data.Position, pCurData->Position);
-				ASSERT(out_Data.Position.LEN() <= DeltaT);
+				ASSERT(tmp.LEN() <= DeltaT);
 
 				out_Data.Velocity_Linear = out_Data.Velocity;
 				SetRelationByUltimate(out_Data, *pCurData, pBSList->List[0]);
