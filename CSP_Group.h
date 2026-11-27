@@ -922,10 +922,10 @@ public:
 
 			for (int j = 0, idxNew = 0, idxOld = 0; j < nCpy; j++, idxNew += newDelta, idxOld += oldDelta)
 			{
-				CopyMemory(((BYTE*)Curent) + idxNew, tmpCurent + idxOld, byteCpy);
-				CopyMemory(((BYTE*)Next) + idxNew, tmpNext + idxOld, byteCpy);
-				CopyMemory(((BYTE*)Prev) + idxNew, tmpPrev + idxOld, byteCpy);
-				CopyMemory(((BYTE*)Temp) + idxNew, tmpTemp + idxOld, byteCpy);
+				CopyMemory(((BYTE*)Curent) + idxNew, (BYTE*)tmpCurent + idxOld, byteCpy);
+				CopyMemory(((BYTE*)Next) + idxNew, (BYTE*)tmpNext + idxOld, byteCpy);
+				CopyMemory(((BYTE*)Prev) + idxNew, (BYTE*)tmpPrev + idxOld, byteCpy);
+				CopyMemory(((BYTE*)Temp) + idxNew, (BYTE*)tmpTemp + idxOld, byteCpy);
 			}
 
 			if (m_Array) delete[] m_Array;
